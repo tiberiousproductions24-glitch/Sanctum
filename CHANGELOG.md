@@ -1,3 +1,9 @@
+## v0.3.5 — 12 Dec 2026
+- **Shout Band: "Finish Strong Praise"** (Korey Mickie reference, transcribed from Lawrence's screen recording): 165 BPM, Bb reference, 7 sections (Intro vamp, Shout groove, Walk-down, Turnaround, Call & Response break, Shout peak, Ending), playable in all 12 keys with a live auto-arranged running order.
+- Live acoustic band built from **real recorded instrument samples** (FluidR3 GM, MIT): grand piano, B3 drawbar and percussive organ, finger bass, brass section, trumpet, rhythm guitar, and acoustic drum kit. There is no oscillator synthesis in this path. Humanized timing pocket, velocity, swing, ghost notes, fills, octave pops, voicing rotation, and horns entering on repeats.
+- Open it from Menu → Shout Band, the drawer button "♫ Shout Band", or the SHOUT button on the Follow Me screen.
+- Tests: shoutband:test 104/104 and shoutband:browser 10/10 (real Chrome recording checked for tempo and key).
+
 ## v0.3.4 — 2026-11-23 (America/Los_Angeles)
 
 ### Follow Me / Preacher Assist: new chord source

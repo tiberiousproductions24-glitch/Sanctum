@@ -28,3 +28,7 @@ in the Sanctum app UI, sounds, or end-user Manual.
 ## Libraries
 See package.json. Ableton Link via the Sanctum native relay. Icons and Keystone S mark
 are original Sanctum branding.
+
+### Shout Band (v0.3.5)
+Real recorded instrument samples, rendered one note at a time from **FluidR3_GM.sf2** by Frank Wen (MIT licence) with `content/shout-band/_build/render_samples.py`. The instruments are acoustic grand piano, drawbar and percussive organ, finger bass, brass section, trumpet, clean guitar, and the acoustic drum kit. This path uses no synthesis.
+The "Finish Strong Praise" chord and bass chart is a transcription of the progression, used as a musical reference (Korey Mickie). No audio from the recording ships in the app.

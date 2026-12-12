@@ -63,6 +63,7 @@ export class PulpitUI {
       h('div', { class: 'pulpit-title' },
         h('b', {}, 'FOLLOW ME'),
         h('span', { class: 'pulpit-sub' }, FOLLOW_ME_SUBTITLE + ' · Sanctum preacher-band backup')),
+      h('button', { class: 'pulpit-stage pulpit-shout', 'aria-label': 'Open Shout Band (Finish Strong Praise)', onclick: () => { this.close(); document.dispatchEvent(new CustomEvent('sanctum:shoutband')); } }, 'SHOUT'),
       h('button', { class: 'pulpit-stage', 'aria-pressed': String(s.stageLock), onclick: () => this.toggleStage() }, 'STAGE'),
     );
 

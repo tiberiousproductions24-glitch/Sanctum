@@ -5,6 +5,7 @@ import { h, $, toast, slider } from './dom';
 import { archPadSvg } from './logo';
 import type { Sheets } from './sheets';
 import { PulpitUI } from '../pulpit/ui';
+import { ShoutBandUI } from '../shoutband/ui';
 import { applyPadSkin, paintPadInstrument, acrylicHit, type PadSkin } from './skins/kit';
 
 const PAD_ORDER = [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3]; // DOM order -> pad index (pad 1 bottom-left)
@@ -25,6 +26,7 @@ export class View {
   private live = h('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
   private tempoT = 0;
   pulpitUI: PulpitUI | null = null;
+  shoutBandUI: ShoutBandUI | null = null;
   /** Screen-reader announcement (polite live region). */
   announce(msg: string) { this.live.textContent = ''; requestAnimationFrame(() => { this.live.textContent = msg; }); }
 
@@ -36,6 +38,7 @@ export class View {
     this.pulpitUI = new PulpitUI(app);
     app.pulpit = this.pulpitUI;
     app.on((w) => this.onEvent(w));
+    document.addEventListener('sanctum:shoutband', () => this.openShoutBand());
     window.addEventListener('resize', () => this.relayout());
     window.addEventListener('orientationchange', () => setTimeout(() => this.relayout(), 200));
     this.keyboard();
@@ -43,6 +46,12 @@ export class View {
     // block page-level gestures (pinch zoom / double-tap zoom on iOS)
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('dblclick', (e) => e.preventDefault());
+  }
+
+  /** Shout Band: "Finish Strong Praise" live acoustic shout band, all 12 keys. */
+  openShoutBand() {
+    if (!this.shoutBandUI) this.shoutBandUI = new ShoutBandUI(this.app);
+    this.shoutBandUI.open().catch((e) => toast('Shout Band: ' + (e as Error).message));
   }
 
   openPulpit() {
@@ -168,6 +177,7 @@ export class View {
       slider('Pad level', 0, 1.5, 0.01, sel.gain, (v) => Math.round(v * 100) + '%', (v) => { a.p.pads[a.p.selectedPad].gain = v; a.save(); a.ccOut('padLevel'); }),
       h('div', { class: 'drawer-btns' },
         h('button', { class: 'btn primary', onclick: () => { this.toggleDrawer(false); this.openPulpit(); } }, '✝ Follow Me'),
+        h('button', { class: 'btn primary', onclick: () => { this.toggleDrawer(false); this.openShoutBand(); } }, '♫ Shout Band'),
         h('button', { class: 'btn', onclick: () => { this.toggleDrawer(false); this.sheets.share(); } }, '⤴ Share / Post'),
         h('button', { class: 'btn', onclick: () => { this.toggleDrawer(false); this.sheets.settings(); } }, 'Theme & layout'),
         h('button', { class: 'btn', onclick: () => { this.toggleDrawer(false); this.sheets.timingLab(); } }, 'Timing Lab'),

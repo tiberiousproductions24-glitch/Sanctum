@@ -1,0 +1,431 @@
+{
+ "source": "FluidR3_GM.sf2 (Frank Wen) \u2014 recorded instrument samples, MIT licence",
+ "synthesized": false,
+ "sampleRate": 44100,
+ "instruments": {
+  "piano": {
+   "program": 0,
+   "notes": [
+    36,
+    39,
+    42,
+    45,
+    48,
+    51,
+    54,
+    57,
+    60,
+    63,
+    66,
+    69,
+    72,
+    75,
+    78,
+    81,
+    84,
+    87,
+    90,
+    93,
+    96
+   ],
+   "layers": [
+    {
+     "velocity": 55,
+     "ids": [
+      "piano_p_36",
+      "piano_p_39",
+      "piano_p_42",
+      "piano_p_45",
+      "piano_p_48",
+      "piano_p_51",
+      "piano_p_54",
+      "piano_p_57",
+      "piano_p_60",
+      "piano_p_63",
+      "piano_p_66",
+      "piano_p_69",
+      "piano_p_72",
+      "piano_p_75",
+      "piano_p_78",
+      "piano_p_81",
+      "piano_p_84",
+      "piano_p_87",
+      "piano_p_90",
+      "piano_p_93",
+      "piano_p_96"
+     ]
+    },
+    {
+     "velocity": 105,
+     "ids": [
+      "piano_f_36",
+      "piano_f_39",
+      "piano_f_42",
+      "piano_f_45",
+      "piano_f_48",
+      "piano_f_51",
+      "piano_f_54",
+      "piano_f_57",
+      "piano_f_60",
+      "piano_f_63",
+      "piano_f_66",
+      "piano_f_69",
+      "piano_f_72",
+      "piano_f_75",
+      "piano_f_78",
+      "piano_f_81",
+      "piano_f_84",
+      "piano_f_87",
+      "piano_f_90",
+      "piano_f_93",
+      "piano_f_96"
+     ]
+    }
+   ],
+   "hold": 2.6
+  },
+  "organ": {
+   "program": 16,
+   "notes": [
+    36,
+    39,
+    42,
+    45,
+    48,
+    51,
+    54,
+    57,
+    60,
+    63,
+    66,
+    69,
+    72,
+    75,
+    78,
+    81,
+    84,
+    87,
+    90,
+    93,
+    96
+   ],
+   "layers": [
+    {
+     "velocity": 100,
+     "ids": [
+      "organ_x_36",
+      "organ_x_39",
+      "organ_x_42",
+      "organ_x_45",
+      "organ_x_48",
+      "organ_x_51",
+      "organ_x_54",
+      "organ_x_57",
+      "organ_x_60",
+      "organ_x_63",
+      "organ_x_66",
+      "organ_x_69",
+      "organ_x_72",
+      "organ_x_75",
+      "organ_x_78",
+      "organ_x_81",
+      "organ_x_84",
+      "organ_x_87",
+      "organ_x_90",
+      "organ_x_93",
+      "organ_x_96"
+     ]
+    }
+   ],
+   "hold": 2.6
+  },
+  "organp": {
+   "program": 17,
+   "notes": [
+    36,
+    39,
+    42,
+    45,
+    48,
+    51,
+    54,
+    57,
+    60,
+    63,
+    66,
+    69,
+    72,
+    75,
+    78,
+    81,
+    84
+   ],
+   "layers": [
+    {
+     "velocity": 105,
+     "ids": [
+      "organp_x_36",
+      "organp_x_39",
+      "organp_x_42",
+      "organp_x_45",
+      "organp_x_48",
+      "organp_x_51",
+      "organp_x_54",
+      "organp_x_57",
+      "organp_x_60",
+      "organp_x_63",
+      "organp_x_66",
+      "organp_x_69",
+      "organp_x_72",
+      "organp_x_75",
+      "organp_x_78",
+      "organp_x_81",
+      "organp_x_84"
+     ]
+    }
+   ],
+   "hold": 0.6
+  },
+  "bass": {
+   "program": 33,
+   "notes": [
+    28,
+    31,
+    34,
+    37,
+    40,
+    43,
+    46,
+    49,
+    52,
+    55
+   ],
+   "layers": [
+    {
+     "velocity": 80,
+     "ids": [
+      "bass_p_28",
+      "bass_p_31",
+      "bass_p_34",
+      "bass_p_37",
+      "bass_p_40",
+      "bass_p_43",
+      "bass_p_46",
+      "bass_p_49",
+      "bass_p_52",
+      "bass_p_55"
+     ]
+    },
+    {
+     "velocity": 118,
+     "ids": [
+      "bass_f_28",
+      "bass_f_31",
+      "bass_f_34",
+      "bass_f_37",
+      "bass_f_40",
+      "bass_f_43",
+      "bass_f_46",
+      "bass_f_49",
+      "bass_f_52",
+      "bass_f_55"
+     ]
+    }
+   ],
+   "hold": 1.4
+  },
+  "brass": {
+   "program": 61,
+   "notes": [
+    52,
+    55,
+    58,
+    61,
+    64,
+    67,
+    70,
+    73,
+    76,
+    79,
+    82,
+    85,
+    88,
+    91
+   ],
+   "layers": [
+    {
+     "velocity": 110,
+     "ids": [
+      "brass_x_52",
+      "brass_x_55",
+      "brass_x_58",
+      "brass_x_61",
+      "brass_x_64",
+      "brass_x_67",
+      "brass_x_70",
+      "brass_x_73",
+      "brass_x_76",
+      "brass_x_79",
+      "brass_x_82",
+      "brass_x_85",
+      "brass_x_88",
+      "brass_x_91"
+     ]
+    }
+   ],
+   "hold": 0.9
+  },
+  "tpt": {
+   "program": 56,
+   "notes": [
+    58,
+    61,
+    64,
+    67,
+    70,
+    73,
+    76,
+    79,
+    82,
+    85,
+    88
+   ],
+   "layers": [
+    {
+     "velocity": 105,
+     "ids": [
+      "tpt_x_58",
+      "tpt_x_61",
+      "tpt_x_64",
+      "tpt_x_67",
+      "tpt_x_70",
+      "tpt_x_73",
+      "tpt_x_76",
+      "tpt_x_79",
+      "tpt_x_82",
+      "tpt_x_85",
+      "tpt_x_88"
+     ]
+    }
+   ],
+   "hold": 0.7
+  },
+  "gtr": {
+   "program": 27,
+   "notes": [
+    48,
+    51,
+    54,
+    57,
+    60,
+    63,
+    66,
+    69,
+    72,
+    75,
+    78
+   ],
+   "layers": [
+    {
+     "velocity": 100,
+     "ids": [
+      "gtr_x_48",
+      "gtr_x_51",
+      "gtr_x_54",
+      "gtr_x_57",
+      "gtr_x_60",
+      "gtr_x_63",
+      "gtr_x_66",
+      "gtr_x_69",
+      "gtr_x_72",
+      "gtr_x_75",
+      "gtr_x_78"
+     ]
+    }
+   ],
+   "hold": 0.35
+  }
+ },
+ "drums": {
+  "kick": {
+   "gmKey": 36,
+   "soft": "dr_kick_s",
+   "hard": "dr_kick_h"
+  },
+  "snare": {
+   "gmKey": 38,
+   "soft": "dr_snare_s",
+   "hard": "dr_snare_h"
+  },
+  "stick": {
+   "gmKey": 37,
+   "soft": "dr_stick_s",
+   "hard": "dr_stick_h"
+  },
+  "hhc": {
+   "gmKey": 42,
+   "soft": "dr_hhc_s",
+   "hard": "dr_hhc_h"
+  },
+  "hhp": {
+   "gmKey": 44,
+   "soft": "dr_hhp_s",
+   "hard": "dr_hhp_h"
+  },
+  "hho": {
+   "gmKey": 46,
+   "soft": "dr_hho_s",
+   "hard": "dr_hho_h"
+  },
+  "crash": {
+   "gmKey": 49,
+   "soft": "dr_crash_s",
+   "hard": "dr_crash_h"
+  },
+  "crash2": {
+   "gmKey": 57,
+   "soft": "dr_crash2_s",
+   "hard": "dr_crash2_h"
+  },
+  "ride": {
+   "gmKey": 51,
+   "soft": "dr_ride_s",
+   "hard": "dr_ride_h"
+  },
+  "bell": {
+   "gmKey": 53,
+   "soft": "dr_bell_s",
+   "hard": "dr_bell_h"
+  },
+  "tamb": {
+   "gmKey": 54,
+   "soft": "dr_tamb_s",
+   "hard": "dr_tamb_h"
+  },
+  "clap": {
+   "gmKey": 39,
+   "soft": "dr_clap_s",
+   "hard": "dr_clap_h"
+  },
+  "tom1": {
+   "gmKey": 41,
+   "soft": "dr_tom1_s",
+   "hard": "dr_tom1_h"
+  },
+  "tom2": {
+   "gmKey": 45,
+   "soft": "dr_tom2_s",
+   "hard": "dr_tom2_h"
+  },
+  "tom3": {
+   "gmKey": 48,
+   "soft": "dr_tom3_s",
+   "hard": "dr_tom3_h"
+  },
+  "tom4": {
+   "gmKey": 50,
+   "soft": "dr_tom4_s",
+   "hard": "dr_tom4_h"
+  }
+ }
+}

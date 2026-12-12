@@ -318,6 +318,30 @@ try {
     await page.evaluate(() => { window.__sanctum.app.pulpit.player.setStageLock(false); window.__sanctum.app.pulpit.close(); });
   }
 
+  // ---------- Shout Band (Finish Strong Praise, real recorded instruments) ----------
+  {
+    await page.evaluate(() => { window.__sanctum.sheets.close(); window.__sanctum.sheets.menu(); });
+    await sleep(200);
+    const listed = await page.evaluate(() => [...document.querySelectorAll('.menu-grid button')].some((b) => /Shout Band/.test(b.textContent || '')));
+    ok('Menu lists Shout Band', listed);
+    await page.evaluate(() => [...document.querySelectorAll('.menu-grid button')].find((b) => /Shout Band/.test(b.textContent || ''))?.click());
+    const t0 = Date.now();
+    let sb = null;
+    while (Date.now() - t0 < 30000) { sb = await page.evaluate(() => { const u = window.__sanctum.view.shoutBandUI; return u ? { open: !!document.getElementById('sanctum-shoutband'), loaded: u.band.state.loaded, err: u.band.state.error, keys: document.querySelectorAll('.sb-key').length } : null; }); if (sb?.loaded || sb?.err) break; await sleep(250); }
+    ok('Shout Band opens and decodes every recorded sample', !!sb && sb.open && sb.loaded && !sb.err && sb.keys === 12, JSON.stringify(sb));
+    await page.evaluate(() => { const b = window.__sanctum.view.shoutBandUI.band; b.setKey('Bb'); return b.play(); });
+    await sleep(2600);
+    const run = await page.evaluate(() => { const b = window.__sanctum.view.shoutBandUI.band; const st = window.__sanctum.app.engine.stats; return { playing: b.state.playing, chord: b.state.nowChord, sec: b.state.nowSection, voices: st.voices, peak: st.peak, late: st.late, label: document.querySelector('.sb-chord')?.textContent }; });
+    ok('Shout Band plays the live band (voices + chord display)', run.playing && run.voices > 0 && /^(Bb|Ab)/.test(run.chord) && run.label === run.chord, JSON.stringify(run));
+    await shoot(page, 'phone-dark-shout-band');
+    await page.evaluate(() => { const b = window.__sanctum.view.shoutBandUI.band; b.setKey('E'); b.queue('peak'); });
+    await sleep(6500);
+    const moved = await page.evaluate(() => { const b = window.__sanctum.view.shoutBandUI.band; return { chord: b.state.nowChord, sec: b.state.nowSection, chart: document.querySelector('.sb-row[data-sec="shout"] .sb-bars')?.textContent }; });
+    ok('Shout Band key change (E) + queued section land live', /^(A9|A#°7|E)/.test(moved.chord) && /A9/.test(moved.chart || ''), JSON.stringify(moved));
+    await page.evaluate(() => window.__sanctum.view.shoutBandUI.close());
+    ok('Shout Band closes and stops', await page.evaluate(() => !document.getElementById('sanctum-shoutband') && !window.__sanctum.view.shoutBandUI.band.state.playing));
+  }
+
   // ---------- Chords (Menu → Chords) ----------
   {
     const errBefore = errors.length;

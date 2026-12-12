@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><base href="/"><title>Shout Band harness</title></head>
+<body><p id="s">harness</p>
+<script type="module">
+  // Browser E2E harness for the Shout Band audio path (real Engine + AudioWorklet + recorded samples), no license gate.
+  import { Engine } from '/src/audio/engine.ts';
+  import { ShoutBand } from '/src/shoutband/band.ts';
+  window.__harness = async (opts = {}) => {
+    const engine = new Engine(); await engine.init('interactive'); await engine.resume();
+    const band = new ShoutBand(engine); window.__band = band; window.__engine = engine;
+    const t0 = performance.now(); await band.ensureLoaded(); const loadMs = performance.now() - t0;
+    return { mode: engine.mode, sr: engine.sampleRate, loaded: band.state.loaded, samples: engine.samples.size, loadMs: Math.round(loadMs) };
+  };
+  window.__record = (ms) => new Promise((resolve) => {
+    const tap = window.__engine.tapOutput(); const rec = new MediaRecorder(tap.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 192000 }); const chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = async () => { tap.release(); const b = new Uint8Array(await new Blob(chunks).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); resolve(btoa(s)); };
+    rec.start(250); setTimeout(() => rec.stop(), ms);
+  });
+</script></body></html>

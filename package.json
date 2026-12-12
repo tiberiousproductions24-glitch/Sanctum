@@ -1,6 +1,6 @@
 {
   "name": "sanctum",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "type": "module",
   "description": "Sanctum \u2014 MPC-style touch drum machine (PWA prototype)",
@@ -28,7 +28,12 @@
     "android:assets": "node scripts/android-assets.mjs && npx capacitor-assets generate --android --iconBackgroundColor \"#07070C\" --iconBackgroundColorDark \"#07070C\" --splashBackgroundColor \"#07070C\" --splashBackgroundColorDark \"#07070C\" && node scripts/compress-splash.mjs",
     "chords:test": "node --import ./scripts/ts-ext-resolve.mjs scripts/chords-test.mjs",
     "chords:shots": "node scripts/chords-shots.mjs",
-    "followme:test": "node --import ./scripts/ts-ext-resolve.mjs scripts/followme-test.mjs"
+    "followme:test": "node --import ./scripts/ts-ext-resolve.mjs scripts/followme-test.mjs",
+    "shoutband:test": "node --import ./scripts/ts-ext-resolve.mjs scripts/shoutband-export.mjs --check && node --import ./scripts/ts-ext-resolve.mjs scripts/shoutband-test.mjs",
+    "shoutband:export": "node --import ./scripts/ts-ext-resolve.mjs scripts/shoutband-export.mjs",
+    "shoutband:demo": "node --import ./scripts/ts-ext-resolve.mjs scripts/shoutband-demo.mjs release",
+    "shoutband:browser": "node scripts/shoutband-browser.mjs",
+    "shoutband:samples": "python3 content/shout-band/_build/render_samples.py"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
