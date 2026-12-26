@@ -39,6 +39,8 @@ export interface Project {
   pads: PadSlot[]; bankSources: (string | null)[]; currentBank: number; selectedPad: number;
   theme: Theme; settings: Settings; lab: Lab; access: AccessState;
   savedAt?: string;
+  /** Session key for live MIDI organ/bass pads (gospel spelling, e.g. Ab or Fm). */
+  sessionKey?: string;
 }
 
 export const emptyPattern = (i: number): Pattern => ({ name: `Pattern ${i + 1}`, bars: 2, events: [] });
@@ -51,6 +53,7 @@ export function defaultProject(): Project {
     songChain: [], songMode: false,
     bankSources: Array(8).fill(null), currentBank: 0, selectedPad: 0,
     theme: 'dark',
+    sessionKey: 'Ab',
     settings: {
       velocityMode: 'auto', fixedVelocity: 110, velocityCurve: 1.6, velocityPreset: 'hard',
       latencyHint: 0, touchCompMs: 0, preLightMs: 8,

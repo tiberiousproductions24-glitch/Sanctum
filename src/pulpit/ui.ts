@@ -1,8 +1,8 @@
-// Sanctum Pulpit screen — big stage-friendly controls for backing a preacher or singer.
+// Follow Me / Preacher Assist screen — big stage-friendly controls for backing a preacher or singer.
 import type { App } from '../app';
 import { h, toast, slider } from '../ui/dom';
 import { PulpitPlayer, keyName, parseKey, KEY_NAMES } from './player';
-import { PROGRESSIONS } from './library';
+import { PROGRESSIONS, HOUSE_PRESETS } from './library';
 import { VoiceFollow, type FollowMeter } from './voicefollow';
 import { MicKeyDetector } from './keydetect';
 import type { KeyResult } from './keydetect';
@@ -71,6 +71,13 @@ export class PulpitUI {
     const activity = h('div', { class: 'pulpit-activity' }, s.activity);
 
     // Key row — hold ~1s to listen
+    const house = h('div', { class: 'pulpit-house', role: 'group', 'aria-label': 'House keys and tempos' },
+      ...HOUSE_PRESETS.map((p) => h('button', {
+        class: 'pulpit-house-btn', 'aria-label': `House preset ${p.key} major at ${p.bpm} BPM`,
+        onclick: () => { this.player.applyHousePreset(p.key); this.app.setSessionKey?.(p.key); this.refresh(); },
+      }, p.label)),
+    );
+
     const keyRow = h('div', { class: 'pulpit-keys', role: 'group', 'aria-label': 'Key' });
     for (const kn of KEY_NAMES) {
       keyRow.append(h('button', {
@@ -161,7 +168,12 @@ export class PulpitUI {
       h('button', { onclick: () => this.fireRun('slide') }, 'Slide'),
     );
 
-    overlay.append(top, chord, activity, keyRow, easy, hit, levels, band, mutes, tempo, prog, followBtn, followMeter, sens, run);
+    const hooks = h('div', { class: 'pulpit-hooks', role: 'group', 'aria-label': 'Hook chords' },
+      ...(this.player.followMe?.hookChordDetails(keyName(s.key)) || []).slice(0, 8).map((hk) =>
+        h('button', { class: 'hook', 'aria-label': `Hook chord ${hk.symbol}`, onclick: () => this.player.playHook(hk.role) }, hk.symbol)),
+    );
+
+    overlay.append(top, chord, activity, house, keyRow, easy, hit, levels, band, mutes, tempo, prog, hooks, followBtn, followMeter, sens, run);
     document.body.appendChild(overlay);
     document.body.classList.add('pulpit-open');
     this.root = overlay;
@@ -175,7 +187,7 @@ export class PulpitUI {
       const eng = await loadFollowMe();
       this.player.attachFollowMe(eng);
       if (this.root) this.mount();
-      toast(FOLLOW_ME_NAME + ' · ' + FOLLOW_ME_SUBTITLE + ' · shout reference charts ready (12 keys)');
+      toast(FOLLOW_ME_NAME + ' · ' + FOLLOW_ME_SUBTITLE + ' · 12-key charts ready');
     } catch (e) {
       console.warn(e);
       toast(FOLLOW_ME_NAME + ' maps unavailable');
@@ -222,7 +234,7 @@ export class PulpitUI {
   private pickKey(kn: string) {
     const k = parseKey(kn + (this.player.state.key.mode === 'minor' ? 'm' : ''))!;
     this.player.setKey(k, this.player.state.playing ? 'beat' : 'immediate');
-    // also nudge project key context for display
+    this.app.setSessionKey?.(keyName(this.player.state.key));
     this.refresh();
   }
 
@@ -389,6 +401,14 @@ export class PulpitUI {
     });
     const sel = this.root.querySelector('.prog-sel') as HTMLSelectElement | null;
     if (sel && !s.followMePatternId && sel.value !== s.progressionId) sel.value = s.progressionId;
+    const hooks = this.player.followMe?.hookChordDetails(keyName(s.key)) || [];
+    this.root.querySelectorAll('.pulpit-hooks .hook').forEach((b, i) => {
+      const hk = hooks[i];
+      if (!hk) return;
+      (b as HTMLElement).textContent = hk.symbol;
+      b.setAttribute('aria-label', `Hook chord ${hk.symbol}`);
+      (b as HTMLButtonElement).onclick = () => this.player.playHook(hk.role);
+    });
     const fmSel = this.root.querySelector('.fm-sel') as HTMLSelectElement | null;
     if (fmSel) {
       const want = s.followMePatternId || '';

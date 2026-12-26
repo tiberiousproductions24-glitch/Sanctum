@@ -1,10 +1,10 @@
 # Sanctum Credits
 
 ## Audio
-All built-in drum kits, Stage FX, church-bank loops, and **Sanctum Pulpit** tones
+All built-in drum kits, Stage FX, church-bank loops, and **Follow Me** (Preacher Assist) tones
 (organ, Rhodes, bass, pad, drum grooves, organ runs/slides) are **original synthesis**
-by Tiberious Productions / Lawrence Davis Sr. No third-party sample packs. No Whoop
-Triggerz® (or any other commercial backing-track) audio is included.
+by Tiberious Productions / Lawrence Davis Sr. No third-party sample packs. No commercial
+backing-track audio is included.
 
 ### Modern banks (v0.3.1)
 **Trap Sanctuary, Drill Pulpit, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern**: 80 pads,
@@ -12,9 +12,10 @@ Triggerz® (or any other commercial backing-track) audio is included.
 (numpy/scipy, 48 kHz). They contain no samples, no recorded voices (the "choir" is formant synthesis),
 and no audio downloaded or ripped from YouTube or anywhere else. CC0 audio: none used.
 The genre research in `docs/modern-sound-research.md` is only a functional/sonic reference. No recording was used as a source.
-The Pulpit **Modern 808** band mode is synthesized in-app (`src/pulpit/tones.ts`).
+The Follow Me **Modern 808** band mode is synthesized in-app (`src/pulpit/tones.ts`).
+Live MIDI organ and bass pads are synthesized in all 12 keys. Bank E uses the real recorded kick and snare already shipped with Shout Band (FluidR3_GM, MIT).
 
-## Hymn cue words (Pulpit singer mode)
+## Hymn cue words (Follow Me singer mode)
 Public-domain hymn texts only (e.g. Amazing Grace — John Newton, 1779; Blessed
 Assurance — Fanny Crosby, 1873; This Little Light of Mine — traditional spiritual).
 Arrangements and chord sequences are original to Sanctum.

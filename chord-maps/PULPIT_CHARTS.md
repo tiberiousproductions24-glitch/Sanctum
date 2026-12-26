@@ -8,8 +8,8 @@
 **Intensity:** Shout 1–4 and Worship 1–4
 
 Full MIDI for every key lives in [`pulpit-12key-charts.json`](pulpit-12key-charts.json).
-The in-app module is still `src/pulpit/` and the current UI title is PULPIT until Sanctum Build
-renames it to Follow Me / Preacher Assist. Do not ship Whoop Triggerz branding.
+The in-app module is still `src/pulpit/`. The UI title is Follow Me / Preacher Assist.
+Do not ship third-party trigger-product branding.
 
 ## Relative major / minor pairs
 

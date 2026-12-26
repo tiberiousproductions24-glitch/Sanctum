@@ -118,8 +118,13 @@ export class Sheets {
       list.append(h('p', { class: 'note' }, `Tap a soundbank to load it into Bank ${BANKS[cur]}. Pad banks A–H each hold 16 pads (128 total).`));
       list.append(h('h3', {}, 'Bank assignments'), h('div', { class: 'kv' }, BANKS.flatMap((b, i) => [h('div', {}, `Bank ${b}`), h('div', {}, a.bank(a.p.bankSources[i])?.name || '— empty —')])));
       list.append(h('h3', {}, 'Starter banks (built-in, synthesized)'));
-      for (const b of a.banks.filter((b) => b.status === 'ready')) list.append(this.bankItem(b.id, b.name, b.description, () => { a.assignBank(cur, b.id); render(); }));
-      const ext = a.banks.filter((b) => b.status === 'external');
+      for (const b of a.banks.filter((b) => b.status === 'ready' && b.group !== 'service')) list.append(this.bankItem(b.id, b.name, b.description, () => { a.assignBank(cur, b.id); render(); }));
+      const service = a.banks.filter((b) => b.group === 'service');
+      if (service.length) {
+        list.append(h('h3', {}, 'Follow Me service banks (live MIDI / shout kit)'));
+        for (const b of service) list.append(this.bankItem(b.id, b.name, b.description, () => { a.assignBank(cur, b.id); render(); }));
+      }
+      const ext = a.banks.filter((b) => b.status === 'external' && b.group !== 'service');
       const modern = ext.filter((b) => b.group === 'modern'), church = ext.filter((b) => b.group !== 'modern');
       const extItem = (b: typeof ext[number]) => this.bankItem(b.id, b.name, `${b.description} · ${a.bankLoad.get(b.id) || 'not loaded'}`, () => { a.assignBank(cur, b.id); render(); }, b.group === 'modern' ? 'NEW' : undefined);
       if (!ext.length) list.append(h('p', { class: 'note' }, 'No external manifest found.'));

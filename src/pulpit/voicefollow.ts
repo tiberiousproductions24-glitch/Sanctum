@@ -1,4 +1,4 @@
-// Sanctum Pulpit — Voice Follow browser controller. Pure DSP lives in follow-core.ts.
+// Follow Me — Follow Voice browser controller. Pure DSP lives in follow-core.ts.
 import { detectPitch, MicKeyDetector, type KeyResult } from './keydetect';
 import { mod12, type Key } from './theory';
 import { CadenceTracker, pickChordForNote, NOTE } from './follow-core';

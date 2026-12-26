@@ -190,13 +190,17 @@ Tap a pad to select it, then tap **PAD edit** (or open **Menu → Pad Editor**):
 
 Open **♫ Sounds** (or **Menu → Sounds**). Tap a soundbank to load it into the **current** bank letter. The panel also lists which bank is loaded in each letter.
 
-**Default setup:** A = Foundation Kit, B = Stage FX & 808, C–F = church shout banks, G = **Trap Sanctuary**, H = **Drill Pulpit** (new in v0.3.1). Load any bank into any letter you like. If you used Sanctum before v0.3.1 and already filled G or H, your choice is kept. Load the new banks from **♫ Sounds → Modern banks**.
+**Default setup (gospel first):** A = Follow Me Organ (live MIDI, all 12 keys), B = Follow Me Bass (live MIDI, all 12 keys), C = Shout Guitar, D = Neo-Soul Sunday, E = Shout Kit (real recorded kick and snare plus shout percussion), F = Amapiano Praise, G = Trap Sanctuary, H = Drill Pulpit on pads 1–8 and Stage FX Modern on pads 9–16. That places all nine shipped soundbanks on the eight pad banks; Bank H holds two. Foundation Kit and Stage FX & 808 stay available under **♫ Sounds**. Existing projects keep the banks you already assigned.
 
 ### 4a. Starter banks (built in)
 - **Sanctum Foundation Kit:** Kick Deep, Kick Tight, Snare, Snare Fat, Clap, Rimshot, Closed Hat, Pedal Hat, Open Hat, Tom Low/Mid/High, Crash, Ride, Tambourine, Shaker.
 - **Sanctum Stage FX & 808:** 808 C, D#, F, G, A#, C (hi), Finger Snap, Cowbell, Riser 2s, Riser 4s, Sub Drop, Impact, Reverse Cymbal, Noise Sweep Down, Swell C6/9, Laser Zap.
 
-### 4b. Church shout banks (C–F)
+### 4b. Church shout banks and live MIDI organ/bass
+
+Organ and bass for service work are **live MIDI in all 12 keys** (C Db D Eb E F F# G Ab A Bb B). They follow the Follow Me session key. The older Shout Organ and Shout Bass banks remain loadable; those sampled stems are G/C/D/A only.
+
+House keys and tempos: **Ab 72**, **Bb 76**, **Eb 80**, **F 84**.
 
 | Bank | Pads |
 |---|---|
@@ -738,7 +742,7 @@ What we do now: request the lowest-latency audio mode (`latencyHint: "interactiv
 
 ## Follow Me (Preacher Assist) — backing a preacher or singer
 
-**Follow Me** (subtitle: **Preacher Assist**) is for Sunday morning when you need a band behind the Word and you only have a phone. The code module is still called Pulpit.
+**Follow Me** (subtitle: **Preacher Assist**) is for Sunday morning when you need a band behind the Word and you only have a phone.
 
 1. Unlock Sanctum with your code, tap to start sound, then tap **FOLLOW ME** (or Menu → Follow Me).
 2. Pick the **key** the preacher or singer is in (big buttons across the top). Hold a key for about a second to let the mic listen — the guessed key lights green; tap it to lock. If the mic is blocked, just tap the key yourself.
@@ -746,19 +750,17 @@ What we do now: request the lowest-latency audio mode (`latencyHint: "interactiv
 4. Swipe or tap **SHOUT 1–4** when the room gets hot; swipe or tap **WORSHIP 1–4** for softer altar moments. **Drums** and **Music** mute buttons cut those layers without stopping.
 5. **HIT** is a short stab for band hits. **STOP** cuts now; **FADE** softens out.
 6. **Full Band**, **Organ + Drums**, or **Modern 808** changes the texture. **Modern 808** (new in v0.3.1) swaps the organ for electric piano, an airy pad and a distorted 808 bass, and plays a trap-gospel drum groove with hi-hat rolls. Organ run buttons add a short fill.
-7. **STAGE** locks the screen so a pocket bump cannot leave Pulpit mid-service. Hold/unlock Stage to go back.
+7. **STAGE** locks the screen so a pocket bump cannot leave Follow Me mid-service. Hold/unlock Stage to go back.
 8. **Follow Voice** (optional): turns the mic into an automatic trigger. It listens for syllables and pitch on the device only (nothing is uploaded). It will place hits on phrase pauses, nudge shout/worship level slowly, and suggest chords that fit the sung note. **Your taps always win.** Keep the phone away from the speakers — loud PA into the mic will confuse it and can feedback. In a very loud room, prefer Easy Play.
 
-### Where the Follow Me chords come from (v0.3.4)
-The **Follow Me · charts** list is a **shout reference transcription** taken from a live-stream recording of a church organist (a Facebook Live; it is **not** Lawrence's own playing). It has 10 progressions, each charted in all 12 keys. Examples are the 6–5–1 shout cadence (Ebm7 → Dbsus4 → Gbm → Gb in Gb), the augmented lick, the half-step key lift, and the lifted shout loop (G → Csus2 → C#m7b5 → Dsus4 in G). Each one starts at 136 BPM.
+### Where the Follow Me chords come from
+The **Follow Me · charts** list is the 12-key library: 15 progressions, each charted in all 12 keys (minor items use parallel-minor names such as Fm and Cm). Easy Play uses the stored MIDI for the current key. House presets set Ab at 72 BPM, Bb at 76, Eb at 80, and F at 84. Hook chords sit under the chart list. Shout sets include their endings and calls.
 
-Two progressions are marked **check by ear** because the transcription is low-confidence: "4m9 walk-up back to 1" and "2(7sus) → #4(9) → b3 → 1". Play them against the room before you rely on them.
-
-The older Beat Theory 12-key charts are still in the app files but are no longer used. Method and uncertain spots: `chord-maps/lawrence/ANALYSIS.md`. **Shout loops** (the second list) still play the generic I7–IV7–V7–bVII7 loops from the shout map.
+**Shout loops** (the second list) still play the generic I7–IV7–V7–bVII7 loops from the shout map. Intensity stays on **Shout 1–4** and **Worship 1–4**.
 
 Edit sequence: **Edit sequence** lets you type your own chord list (Roman numerals like `I IV V7` or Nashville numbers like `1 4 5`). It autosaves on this device.
 
-Pulpit tempo follows the project tempo and Ableton Link when Link is on.
+Follow Me tempo follows the project tempo and Ableton Link when Link is on.
 
 ### What Follow Voice can and cannot do
 - It estimates speaking rate and pitch from the microphone. It is **not** a cloud transcription service and does not understand words.

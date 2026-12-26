@@ -110,7 +110,7 @@ try {
   ok('AudioWorklet engine active', eng.mode === 'worklet', eng.mode);
   await page.waitForFunction(() => [...window.__sanctum.app.bankLoad.values()].length >= 4 && [...window.__sanctum.app.bankLoad.values()].every((v) => v === 'ready'), { timeout: 20000 }).catch(() => {});
   const banks = await page.evaluate(() => { const a = window.__sanctum.app; return { sources: a.p.bankSources, load: Object.fromEntries(a.bankLoad), samples: a.engine.samples.size }; });
-  ok('church manifest banks loaded into C–F', banks.sources.slice(2, 6).every((s) => s && s.startsWith('ext.')) && Object.values(banks.load).every((v) => v === 'ready'), JSON.stringify(banks));
+  ok('service banks loaded (live organ/bass, shout kit, gospel-first A–H)', banks.sources[0] === 'live.organ' && banks.sources[1] === 'live.bass' && banks.sources[4] === 'shout.kit' && Object.values(banks.load).every((v) => v === 'ready'), JSON.stringify(banks));
 
   // ---------- v0.3.1 modern banks: present, load (OGG decode), pads play, loops carry BPM ----------
   {
@@ -132,7 +132,7 @@ try {
     ok('modern banks: all 80 sounds decode + register (none silent, none > -0.9 dBFS)', mb.every((b) => b.load === 'ready' && b.registered === 16 && b.silent === 0 && b.clipped === 0), JSON.stringify(mb.map((b) => [b.name, b.load, b.registered, b.silent, b.clipped])));
     ok('modern banks: tempo-synced loops carry BPM and decode to exact loop length', mb.filter((b) => b.loops).every((b) => b.loopsWithBpm === b.loops && b.badLen === 0) && mb.reduce((n, b) => n + b.loops, 0) >= 14, JSON.stringify(mb.map((b) => [b.name, b.loops, b.badLen])));
     const srcs = await page.evaluate(() => window.__sanctum.app.p.bankSources.slice(6, 8));
-    ok('first run puts Trap Sanctuary in G and Drill Pulpit in H', srcs[0] === 'ext.trap-sanctuary' && srcs[1] === 'ext.drill-pulpit', JSON.stringify(srcs));
+    ok('first run puts Trap Sanctuary in G and Drill+FX combo in H', srcs[0] === 'ext.trap-sanctuary' && srcs[1] === 'combo.drill-fx', JSON.stringify(srcs));
     // play pad 1 of every modern bank through the engine and watch the render thread
     const plays = [];
     for (const id of MODERN) {
@@ -269,12 +269,15 @@ try {
   await page.evaluate(() => window.__sanctum.sheets.close());
   await page.evaluate(() => window.__sanctum.app.setLink(false));
 
-  // ---------- Sanctum Pulpit ----------
+  // ---------- Follow Me / Preacher Assist ----------
   {
     await page.evaluate(() => window.__sanctum.view.openPulpit());
     await sleep(400);
-    const opened = await page.evaluate(() => !!document.getElementById('sanctum-pulpit'));
-    ok('Pulpit screen opens', opened);
+    const opened = await page.evaluate(() => {
+      const el = document.getElementById('sanctum-pulpit');
+      return !!el && el.getAttribute('aria-label') === 'Follow Me — Preacher Assist' && /FOLLOW ME/.test(el.textContent || '');
+    });
+    ok('Follow Me screen opens', opened);
     const before = await page.evaluate(() => { const p = window.__sanctum.app.pulpit.player; return { idx: p.state.stepIndex, chord: p.state.lastChord?.name || null, peak: window.__sanctum.app.engine.stats.peak, voices: window.__sanctum.app.engine.stats.voices }; });
     await page.evaluate(() => window.__sanctum.app.pulpit.player.easyPlay());
     await sleep(250);
@@ -284,7 +287,7 @@ try {
     await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; pl.setBpm(120); pl.start(); pl.setKey({ tonic: 0, mode: 'major' }, 'beat'); });
     await sleep(600);
     const keyLand = await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; return { key: pl.state.key.tonic, pending: pl.state.pendingKey }; });
-    ok('Pulpit key change lands on beat', keyLand.key === 0 && keyLand.pending == null, JSON.stringify(keyLand));
+    ok('Follow Me key change lands on beat', keyLand.key === 0 && keyLand.pending == null, JSON.stringify(keyLand));
     await page.evaluate(() => window.__sanctum.app.pulpit.player.setShout(3));
     const shout = await page.evaluate(() => window.__sanctum.app.pulpit.player.state.shoutLevel);
     await page.evaluate(() => window.__sanctum.app.pulpit.player.setWorship(2));
@@ -292,20 +295,20 @@ try {
     ok('Shout/Worship level switch', shout === 3 && worship.s === 0 && worship.w === 2, JSON.stringify({ shout, worship }));
     await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; pl.setMusicMute(true); pl.setDrumsMute(true); });
     const mutes = await page.evaluate(() => { const s = window.__sanctum.app.pulpit.player.state; return { d: s.drumsMute, m: s.musicMute }; });
-    ok('Pulpit mute works', mutes.d && mutes.m, JSON.stringify(mutes));
+    ok('Follow Me mute works', mutes.d && mutes.m, JSON.stringify(mutes));
     await page.evaluate(() => window.__sanctum.app.pulpit.player.setStageLock(true));
     const lockedNav = await page.evaluate(() => { window.__sanctum.app.pulpit.close(); return !!document.getElementById('sanctum-pulpit') && window.__sanctum.app.pulpit.player.state.stageLock; });
-    ok('Stage Mode lock blocks leaving Pulpit', lockedNav, 'stage lock held screen open');
+    ok('Stage Mode lock blocks leaving Follow Me', lockedNav, 'stage lock held screen open');
     await page.evaluate(() => window.__sanctum.app.pulpit.player.setStageLock(false));
     // Autosave custom progression
     await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; pl.setCustomSteps([{ c: 'I' }, { c: 'IV' }, { c: 'V7' }, { c: 'I' }]); });
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sanctum.pulpit.v1') || '{}'));
-    ok('Pulpit autosaves custom progression', Array.isArray(saved.customSteps) && saved.customSteps.length === 4 && saved.customSteps[2].c === 'V7', JSON.stringify(saved.customSteps));
+    ok('Follow Me autosaves custom progression', Array.isArray(saved.customSteps) && saved.customSteps.length === 4 && saved.customSteps[2].c === 'V7', JSON.stringify(saved.customSteps));
     // Modern band mode: 808 bass + trap groove
     await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; pl.setMusicMute(false); pl.setDrumsMute(false); pl.setBand('modern'); pl.start(); pl.easyPlay(); });
     await sleep(400);
     const modern = await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; return { band: pl.state.band, feel: pl.drumFeel, playing: pl.state.playing, voices: window.__sanctum.app.engine.stats.voices, btn: !!document.querySelector('.pulpit-band .band.on[data-band="modern"]') }; });
-    ok('Pulpit Modern band: 808 + trap groove plays', modern.band === 'modern' && /^modern:/.test(modern.feel || '') && modern.playing && modern.voices > 0, JSON.stringify(modern));
+    ok('Follow Me Modern band: 808 + trap groove plays', modern.band === 'modern' && /^modern:/.test(modern.feel || '') && modern.playing && modern.voices > 0, JSON.stringify(modern));
     await shoot(page, 'phone-dark-pulpit-modern');
     await page.evaluate(() => { const pl = window.__sanctum.app.pulpit.player; pl.setBand('full'); pl.stop(); });
     // Screenshots: Pulpit in Neon + Warm, phone + tablet later

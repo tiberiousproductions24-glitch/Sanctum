@@ -1,4 +1,4 @@
-// Sanctum Pulpit tone generators. All original synthesis — no third-party samples.
+// Follow Me tone generators. All original synthesis — no third-party samples.
 // Used for chord stabs, sustained band layers, drum grooves, and organ runs/slides.
 import { kick, snare, hat, clap, cymbal, organ as organChord } from '../audio/synth';
 import { midiHz, type Chord, voice, bassNote } from './theory';
@@ -91,10 +91,26 @@ export function padTone(sr: number, midi: number, dur = 3.2, vel = 0.7): Channel
   return normalize([L, R], 0.65);
 }
 
+export interface ChordRenderOpts {
+  notesMidi?: number[];
+  bassMidi?: number;
+  density?: string;
+}
+
+function thinVoicing(notes: number[], intensity: number, density?: string): number[] {
+  if (!notes.length) return notes;
+  const d = (density || '').toLowerCase();
+  let keep = notes.length;
+  if (intensity <= 0.25 || /triad/.test(d)) keep = Math.min(keep, 3);
+  else if (intensity <= 0.5 || /add9|dom7\/9$/.test(d)) keep = Math.min(keep, 4);
+  return notes.slice(0, Math.max(3, keep));
+}
+
 /** Mix chord voices into one stereo buffer for immediate trigger. */
-export function renderChord(sr: number, ch: Chord, band: 'full' | 'duo' | 'modern', intensity: number, hit = false): Channels {
-  const notes = voice(ch, 52, 5);
-  const bass = bassNote(ch, 31);
+export function renderChord(sr: number, ch: Chord, band: 'full' | 'duo' | 'modern', intensity: number, hit = false, opts: ChordRenderOpts = {}): Channels {
+  const chartNotes = opts.notesMidi?.length ? opts.notesMidi.slice() : voice(ch, 48, 5);
+  const notes = thinVoicing(chartNotes, intensity, opts.density);
+  const bass = opts.bassMidi && opts.bassMidi >= 28 ? opts.bassMidi : bassNote(ch, 28);
   const dur = hit ? 0.55 : 2.6;
   const L = buf(sr, dur + 0.35), R = buf(sr, dur + 0.35);
   const mix = (src: Channels, g: number) => {
@@ -105,7 +121,7 @@ export function renderChord(sr: number, ch: Chord, band: 'full' | 'duo' | 'moder
     // Modern: Rhodes + airy pad + distorted 808 bass (no organ), trap-gospel colour.
     for (const n of notes.slice(0, 5)) mix(rhodesNote(sr, n, dur * 0.8, 0.6 + intensity * 0.25), 0.3);
     mix(padTone(sr, notes[0] + 12, dur, 0.3 + intensity * 0.2), 0.28);
-    mix(bass808(sr, bassNote(ch, 28), dur * 0.85, 0.8 + intensity * 0.2), 0.75);
+    mix(bass808(sr, bass, dur * 0.85, 0.8 + intensity * 0.2), 0.75);
     return normalize([L, R], 0.82);
   }
   // Organ always (duo and full)

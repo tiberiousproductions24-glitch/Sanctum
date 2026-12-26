@@ -1,3 +1,13 @@
+## v0.3.6 — 26 Dec 2026
+
+### Follow Me / Preacher Assist
+- Primary library is again `pulpit-12key-charts.json`: 15 progressions × 12 keys, plus shout map and Beat Theory drop-in.
+- User-facing chrome is **Follow Me** with subtitle **Preacher Assist**. Easy Play, Follow Voice, Preaching hold, Shout 1–4, Worship 1–4.
+- Easy Play prefers chart MIDI (`notesMidi`, `bassMidi`); `setKey()` keeps parallel-minor names; hook chords, bass walks, organ-run cues, and shout endings are wired.
+- House presets: Ab 72, Bb 76, Eb 80, F 84. Intensity stays on Shout/Worship 1–4.
+- Default pad banks A–H put gospel-usable banks first. Bank E uses real recorded kick and snare. Organ and bass pads are live MIDI in all 12 keys. Bank H holds Drill Pulpit and Stage FX Modern.
+- Tests: `npm run followme:test`.
+
 ## v0.3.5 — 12 Dec 2026
 - **Shout Band: "Finish Strong Praise"** (Korey Mickie reference, transcribed from Lawrence's screen recording): 165 BPM, Bb reference, 7 sections (Intro vamp, Shout groove, Walk-down, Turnaround, Call & Response break, Shout peak, Ending), playable in all 12 keys with a live auto-arranged running order.
 - Live acoustic band built from **real recorded instrument samples** (FluidR3 GM, MIT): grand piano, B3 drawbar and percussive organ, finger bass, brass section, trumpet, rhythm guitar, and acoustic drum kit. There is no oscillator synthesis in this path. Humanized timing pocket, velocity, swing, ghost notes, fills, octave pops, voicing rotation, and horns entering on repeats.

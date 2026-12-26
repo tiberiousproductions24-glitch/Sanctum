@@ -26,14 +26,13 @@ on every tap.
 - Follow Voice may nudge shout or worship. It is not a separate “hook” product.
 - Bass walks and organ-run cues in the JSON tell the sequencer when to thicken the line as intensity climbs.
 
-## Code vs. UI (until Sanctum Build renames it)
+## Code vs. UI
 
 - Module path remains `src/pulpit/` (`library.ts`, `player.ts`, `ui.ts`, `theory.ts`).
-- The current overlay title / aria-label is still **PULPIT**. Sanctum Build should change user-facing
-  chrome to **Follow Me** with subtitle **Preacher Assist**.
+- Overlay title and aria-label are **Follow Me** with subtitle **Preacher Assist**.
 - Internal feel id `whoop` in `library.ts` may stay; never show “whoop” or “Whoop” as a product label.
   The shipped feel name is **Preaching hold**.
-- Do not brand new UI copy as “Sanctum Pulpit”. That was an internal/module name, not the locked
+- Do not brand UI copy as “Sanctum Pulpit”. That was an internal/module name, not the locked
   customer-facing name.
 
 ## Intellectual property
@@ -52,7 +51,6 @@ levels.
 Ship the feature as **Follow Me**, with **Preacher Assist** as the subtitle on the panel and in the
 manual. Keep Easy Play, Follow Voice, Preaching hold, Shout 1–4, and Worship 1–4 as the control
 names. Leave `src/pulpit/` and the `whoop` feel id alone unless a later refactor is worth the diff.
-Ask Sanctum Build to rename the current PULPIT chrome only.
 
 These charts assume no custom chord list was attached, so the vocabulary is the existing Follow Me
 library progressions plus the shout I7–IV7–V7–bVII7 root map.

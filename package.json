@@ -1,6 +1,6 @@
 {
   "name": "sanctum",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "type": "module",
   "description": "Sanctum \u2014 MPC-style touch drum machine (PWA prototype)",

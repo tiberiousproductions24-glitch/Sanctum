@@ -1,5 +1,5 @@
 // Chord detection DSP: chromagram + template matching + causal/offline Viterbi.
-// Reuses FFT/chroma from Sanctum Pulpit keydetect — do not duplicate DSP.
+// Reuses FFT/chroma from Follow Me keydetect — do not duplicate DSP.
 import { magnitudes, chromaFromSpectrum, detectKey, KEY_LABELS } from '../pulpit/keydetect';
 import type { ChordQuality, DetectedChord, ChordFrame, ChordChart } from './types';
 

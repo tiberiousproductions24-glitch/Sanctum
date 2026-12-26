@@ -60,7 +60,7 @@ function contentBanks(): Plugin {
         const src = path.join(CHORD_MAPS_DIR, name);
         if (fs.existsSync(src)) fs.copyFileSync(src, path.join(mapsOut, name));
       }
-      // v0.3.4 Follow Me chart source (shout reference transcription); legacy file above kept for rollback.
+      // v0.3.4 shout-reference transcription kept in dist for rollback; primary library is pulpit-12key-charts.json.
       const ref = path.join(CHORD_MAPS_DIR, 'lawrence', 'progressions.json');
       if (fs.existsSync(ref)) fs.copyFileSync(ref, path.join(mapsOut, 'follow-me-shout-reference.json'));
       // Ensure theory drop-in is present even if content/ was sparse
