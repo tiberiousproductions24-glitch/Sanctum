@@ -56,11 +56,18 @@ export class App {
     this.p = project; this.restored = restored;
     for (const b of this.banks) for (const s of b.sounds) if (s) this.sounds.set(s.id, s);
     this.sounds.set(METRONOME.hi.id, METRONOME.hi); this.sounds.set(METRONOME.lo.id, METRONOME.lo);
-    if (!this.p.sessionKey) {
-      try {
-        const pulpit = JSON.parse(localStorage.getItem('sanctum.pulpit.v1') || '{}');
-        this.p.sessionKey = typeof pulpit.keyName === 'string' && pulpit.keyName ? pulpit.keyName : 'Ab';
-      } catch { this.p.sessionKey = 'Ab'; }
+    try {
+      const saved = JSON.parse(localStorage.getItem('sanctum.project.v1') || '{}');
+      const pulpit = JSON.parse(localStorage.getItem('sanctum.pulpit.v1') || '{}');
+      // loadProject() fills a missing sessionKey with Ab, so upgraded saves must still
+      // pick up the Follow Me key until a session key has actually been stored.
+      if (!(typeof saved.sessionKey === 'string' && saved.sessionKey) && typeof pulpit.keyName === 'string' && pulpit.keyName) {
+        this.p.sessionKey = pulpit.keyName;
+      } else if (!this.p.sessionKey) {
+        this.p.sessionKey = 'Ab';
+      }
+    } catch {
+      if (!this.p.sessionKey) this.p.sessionKey = 'Ab';
     }
     if (!restored) { this.assignBank(0, 'live.organ', false); this.assignBank(1, 'live.bass', false); }
     this.seq = new Sequencer(this.engine, () => this.p, {

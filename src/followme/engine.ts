@@ -250,8 +250,9 @@ export class FollowMeEngine {
     const table = this.tableKey(kn);
     const midi = walk?.exampleMidi?.[kn] || walk?.exampleMidi?.[table] || walk?.exampleMidi?.[key] || [];
     if (!minor || !midi.length) return midi.slice();
-    // Walk tables are stored for major keys. Natural minor flattens the opening major-third approach.
-    if ((id === 'chrom-to-5' || id === 'chrom-to-4') && midi.length) return [midi[0] - 1, ...midi.slice(1)];
+    // Walk tables are stored for major keys. chrom-to-5 opens on the major third;
+    // natural minor flattens that approach. chrom-to-4 opens on degree 2, which is unchanged.
+    if (id === 'chrom-to-5' && midi.length) return [midi[0] - 1, ...midi.slice(1)];
     return midi.slice();
   }
 

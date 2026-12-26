@@ -402,11 +402,16 @@ export class PulpitUI {
     const sel = this.root.querySelector('.prog-sel') as HTMLSelectElement | null;
     if (sel && !s.followMePatternId && sel.value !== s.progressionId) sel.value = s.progressionId;
     const hooks = this.player.followMe?.hookChordDetails(keyName(s.key)) || [];
-    const hookRow = this.root.querySelector('.pulpit-hooks');
+    const hookRow = this.root.querySelector('.pulpit-hooks') as HTMLElement | null;
     if (hookRow) {
-      hookRow.innerHTML = '';
-      for (const hk of hooks.slice(0, 8)) {
-        hookRow.append(h('button', { class: 'hook', 'aria-label': `Hook chord ${hk.symbol}`, onclick: () => this.player.playHook(hk.role) }, hk.symbol));
+      const shown = hooks.slice(0, 8);
+      const sig = shown.map((hk) => `${hk.role}:${hk.symbol}`).join('|');
+      if (hookRow.dataset.sig !== sig) {
+        hookRow.dataset.sig = sig;
+        hookRow.innerHTML = '';
+        for (const hk of shown) {
+          hookRow.append(h('button', { class: 'hook', 'aria-label': `Hook chord ${hk.symbol}`, onclick: () => this.player.playHook(hk.role) }, hk.symbol));
+        }
       }
     }
     const fmSel = this.root.querySelector('.fm-sel') as HTMLSelectElement | null;
