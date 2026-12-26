@@ -99,7 +99,9 @@ export interface ChordRenderOpts {
 
 function thinVoicing(notes: number[], intensity: number, density?: string): number[] {
   if (!notes.length) return notes;
-  const d = (density || '').toLowerCase();
+  // No intensity lane: keep the stored chart voicing, including 9ths.
+  if (!density) return notes;
+  const d = density.toLowerCase();
   let keep = notes.length;
   if (intensity <= 0.25 || /triad/.test(d)) keep = Math.min(keep, 3);
   else if (intensity <= 0.5 || /add9|dom7\/9$/.test(d)) keep = Math.min(keep, 4);

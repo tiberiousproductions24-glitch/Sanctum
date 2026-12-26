@@ -56,7 +56,12 @@ export class App {
     this.p = project; this.restored = restored;
     for (const b of this.banks) for (const s of b.sounds) if (s) this.sounds.set(s.id, s);
     this.sounds.set(METRONOME.hi.id, METRONOME.hi); this.sounds.set(METRONOME.lo.id, METRONOME.lo);
-    if (!this.p.sessionKey) this.p.sessionKey = 'Ab';
+    if (!this.p.sessionKey) {
+      try {
+        const pulpit = JSON.parse(localStorage.getItem('sanctum.pulpit.v1') || '{}');
+        this.p.sessionKey = typeof pulpit.keyName === 'string' && pulpit.keyName ? pulpit.keyName : 'Ab';
+      } catch { this.p.sessionKey = 'Ab'; }
+    }
     if (!restored) { this.assignBank(0, 'live.organ', false); this.assignBank(1, 'live.bass', false); }
     this.seq = new Sequencer(this.engine, () => this.p, {
       voice: (pad, vel, at, src) => this.voice(pad, vel, at, src),
@@ -180,10 +185,11 @@ export class App {
   private ensureLiveSound(s: SoundDef) {
     if (!s.gen || !s.gen.startsWith('live-') || !this.engine.ctx) return s.id;
     const key = this.p.sessionKey || 'Ab';
-    const id = livePadCacheId(s, key);
+    const eng = this.pulpit?.player?.followMe;
+    const walkReady = !!eng;
+    const id = livePadCacheId(s, key) + (walkReady ? '' : ':pending');
     if (!this.engine.has(id)) {
       const walk: Record<string, number[]> = {};
-      const eng = this.pulpit?.player?.followMe;
       if (eng) {
         for (const wid of ['chrom-to-5', 'chrom-to-4', 'octave-pops', 'ghost-shout']) walk[wid] = eng.bassWalk(wid, key);
       }

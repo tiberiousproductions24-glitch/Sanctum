@@ -4,6 +4,7 @@ import type {
   HookChord, PadLaunch, PulpitChartsFile, ResolvedChord, ShoutChordMap,
 } from './types';
 import { FOLLOW_ME_NAME, FOLLOW_ME_SUBTITLE } from './types';
+import { chordIn, parseKey, voice, bassNote } from '../pulpit/theory';
 
 export { FOLLOW_ME_NAME, FOLLOW_ME_SUBTITLE };
 
@@ -208,11 +209,34 @@ export class FollowMeEngine {
     return this.hookChordDetails(key).map((h) => h.token);
   }
 
+  private tableKey(key: string): string {
+    const minor = /m$/i.test(key);
+    return normalizeKeyName(key, minor).replace(/m$/, '');
+  }
+
   hookChordDetails(key = this.keyName): HookChord[] {
-    const kn = normalizeKeyName(key);
+    const minor = /m$/i.test(key);
+    const kn = normalizeKeyName(key, minor);
     const fromCharts = this.charts.hookChords?.byKey?.[kn] || this.charts.hookChords?.byKey?.[key];
     if (fromCharts?.length) return fromCharts.map((h) => ({ ...h }));
-    const table = this.shout.resolvedAllKeys[kn];
+    if (minor) {
+      const parsed = parseKey(kn);
+      if (parsed) {
+        const roles: Array<[string, string]> = [
+          ['I', 'i9'], ['IV', 'iv9'], ['V', 'V7'], ['bVII', 'bVII7'], ['ii', 'iim7b5'],
+          ['vi', 'bVImaj7'], ['I7', 'i7'], ['V7#9', 'V7#9'], ['#ivdim7', '#ivdim7'], ['I/5', 'i/5'],
+        ];
+        return roles.map(([role, token]) => {
+          try {
+            const ch = chordIn(token, parsed);
+            return { role, token, symbol: ch.name, notesMidi: voice(ch, 48, 5), bassMidi: bassNote(ch, 28) };
+          } catch {
+            return { role, token, symbol: token, notesMidi: [], bassMidi: 0 };
+          }
+        });
+      }
+    }
+    const table = this.shout.resolvedAllKeys[this.tableKey(key)];
     if (table?.length) {
       return table.map((c) => ({ role: c.token, token: c.token, symbol: c.name, notesMidi: c.notesMidi, bassMidi: c.bassMidi }));
     }
@@ -220,9 +244,15 @@ export class FollowMeEngine {
   }
 
   bassWalk(id: string, key = this.keyName): number[] {
-    const kn = normalizeKeyName(key);
+    const minor = /m$/i.test(key);
+    const kn = normalizeKeyName(key, minor);
     const walk = this.charts.bassWalks?.walks?.find((w) => w.id === id);
-    return walk?.exampleMidi?.[kn] || walk?.exampleMidi?.[key] || [];
+    const table = this.tableKey(kn);
+    const midi = walk?.exampleMidi?.[kn] || walk?.exampleMidi?.[table] || walk?.exampleMidi?.[key] || [];
+    if (!minor || !midi.length) return midi.slice();
+    // Walk tables are stored for major keys. Natural minor flattens the opening major-third approach.
+    if ((id === 'chrom-to-5' || id === 'chrom-to-4') && midi.length) return [midi[0] - 1, ...midi.slice(1)];
+    return midi.slice();
   }
 
   endingSteps(progressionId: string, key: string): ChartStep[] {

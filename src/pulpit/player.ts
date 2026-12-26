@@ -45,6 +45,7 @@ export class PulpitPlayer {
   private sampleN = 0;
   private ready = false;
   onChange?: () => void;
+  onKey?: (keyName: string) => void;
   /** Beat Theory Follow Me engine (set by UI/boot once maps load). */
   followMe: FollowMeEngine | null = null;
   lastIntensityCue: IntensityCue | null = null;
@@ -226,16 +227,18 @@ export class PulpitPlayer {
 
   private chordSample(ch: Chord, hit: boolean, step?: Step): string {
     const s = this.state;
-    const intensity = Math.max(s.shoutLevel, s.worshipLevel, 1) / 4;
+    const level = Math.max(s.shoutLevel, s.worshipLevel);
+    const intensity = level / 4;
     const cue = this.lastIntensityCue;
-    const cacheKey = `${ch.name}|${s.band}|${hit}|${intensity.toFixed(2)}|${(step?.notesMidi || []).join(',')}|${step?.bassMidi || ''}|${cue?.chordDensity || ''}`;
+    const density = level > 0 ? cue?.chordDensity : '';
+    const cacheKey = `${ch.name}|${s.band}|${hit}|${intensity.toFixed(2)}|${(step?.notesMidi || []).join(',')}|${step?.bassMidi || ''}|${density || ''}`;
     const cached = this.chordCache.get(cacheKey);
     if (cached && this.engine.has(cached)) return cached;
     const id = 'pulpit.ch.' + (++this.sampleN);
-    const buf = renderChord(this.engine.sampleRate || 48000, ch, s.band, intensity, hit, {
+    const buf = renderChord(this.engine.sampleRate || 48000, ch, s.band, Math.max(intensity, 0.25), hit, {
       notesMidi: step?.notesMidi,
       bassMidi: step?.bassMidi,
-      density: cue?.chordDensity,
+      density: density || undefined,
     });
     this.engine.register(id, buf);
     this.chordCache.set(cacheKey, id);
@@ -289,9 +292,16 @@ export class PulpitPlayer {
       const rate = Math.pow(2, (root - 60) / 12);
       this.engine.trigger({ at: 0, id: 'pulpit.run.up', vel: 0.85, rate, choke: 'pulpit-run', key: 'pulpit-run' });
     }
-    const shout = this.followMe?.chartProgression(this.state.progressionId);
+    const shout = !this.state.followMePatternId ? this.followMe?.chartProgression(this.state.progressionId) : null;
     const call = shout?.calls?.length ? shout.calls[Math.max(0, this.state.stepIndex - 1) % shout.calls.length] : '';
     this.emit(step.hit ? `Hit ${ch.name}` : (call ? `${ch.name} · ${call}` : ch.name));
+  }
+
+  private nextDegree(token?: string): 'IV' | 'V' | '' {
+    const t = (token || '').replace(/^~/, '').replace(/!$/, '');
+    if (/^(IV|iv|4)/.test(t)) return 'IV';
+    if (/^(V|v|5)(?!I|i)/.test(t)) return 'V';
+    return '';
   }
 
   private maybeBassWalk(ch: Chord, step: Step) {
@@ -300,10 +310,11 @@ export class PulpitPlayer {
     if (level < 2) return;
     const steps = this.steps();
     const next = steps[this.state.stepIndex % Math.max(1, steps.length)];
+    const deg = this.nextDegree(next?.c);
     let walkId = '';
     if (this.state.shoutLevel >= 4) walkId = 'ghost-shout';
-    else if (this.state.shoutLevel >= 3 && next && /V/.test(next.c)) walkId = 'chrom-to-5';
-    else if (level >= 2 && next && /IV|4/.test(next.c)) walkId = 'chrom-to-4';
+    else if (this.state.shoutLevel >= 3 && deg === 'V') walkId = 'chrom-to-5';
+    else if (level >= 2 && deg === 'IV') walkId = 'chrom-to-4';
     else if (this.state.worshipLevel >= 3) walkId = 'octave-pops';
     if (!walkId) return;
     const midi = this.followMe.bassWalk(walkId, keyName(this.state.key));
@@ -312,7 +323,7 @@ export class PulpitPlayer {
     midi.forEach((n, i) => {
       const id = `pulpit.walk.${walkId}.${n}`;
       if (!this.engine.has(id)) this.engine.register(id, bassTone(sr, n, 0.28, 0.8));
-      this.engine.trigger({ at: this.engine.now + 0.12 * (i + 1), id, vel: 0.55 + level * 0.08, choke: 'pulpit-walk', key: 'pulpit-walk' });
+      this.engine.trigger({ at: this.engine.now + 0.12 * (i + 1), id, vel: 0.55 + level * 0.08, key: `pulpit-walk-${i}` });
     });
   }
 
@@ -322,15 +333,19 @@ export class PulpitPlayer {
     const level = lane === 'shout' ? this.state.shoutLevel : lane === 'worship' ? this.state.worshipLevel : 0;
     if (lane === 'none' || level < 2) return;
     const cues = this.followMe.organRunsForLevel(lane === 'worship' ? 'worship' : 'shout', level);
-    if (!cues.length && lane === 'worship') return;
-    const shoutCues = this.followMe.organRunsForLevel('shout', this.state.shoutLevel);
-    const cue = (lane === 'shout' ? shoutCues : cues)[0];
+    if (!cues.length && !step.run) return;
+    const cue = cues.length ? cues[this.state.stepIndex % cues.length] : null;
     if (!cue && !step.run) return;
     const every = this.lastIntensityCue?.organRunEveryBars;
     if (every && this.state.stepIndex % Math.max(1, every) !== 0 && !step.run) return;
+    if (cue?.id === 'talk-stab') {
+      const id = this.chordSample(ch, true, step);
+      this.engine.trigger({ at: 0, id, vel: 0.85, choke: 'pulpit-talk', key: 'pulpit-talk' });
+      return;
+    }
     const root = 48 + ((ch.root) % 12);
     const rate = Math.pow(2, (root - 60) / 12);
-    const id = cue?.id === 'gliss-up' || cue?.id === 'mixo-down' ? (cue.id === 'gliss-up' ? 'pulpit.run.up' : 'pulpit.run.down') : 'pulpit.run.slide';
+    const id = cue?.id === 'gliss-up' ? 'pulpit.run.up' : cue?.id === 'mixo-down' ? 'pulpit.run.down' : 'pulpit.run.slide';
     this.engine.trigger({ at: 0, id, vel: 0.7, rate, choke: 'pulpit-run', key: 'pulpit-run' });
   }
 
@@ -392,6 +407,7 @@ export class PulpitPlayer {
     if (quantize === 'immediate' || !this.state.playing) {
       this.state.key = k; this.state.pendingKey = null;
       try { this.followMe?.setKey(keyName(k), k.mode); } catch {}
+      this.onKey?.(keyName(k));
       this.save(); this.emit('Key ' + keyName(k)); return;
     }
     this.state.pendingKey = k; this.emit('Key → ' + keyName(k) + ' (next ' + quantize + ')');
@@ -411,6 +427,7 @@ export class PulpitPlayer {
     if (!this.state.pendingKey) return;
     this.state.key = this.state.pendingKey; this.state.pendingKey = null;
     try { this.followMe?.setKey(keyName(this.state.key), this.state.key.mode); } catch {}
+    this.onKey?.(keyName(this.state.key));
     this.save();
     this.emit('Key ' + keyName(this.state.key));
   }

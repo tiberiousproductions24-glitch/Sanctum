@@ -108,6 +108,9 @@ for (const p of charts.progressions) {
 check('all 15 progressions × 12 keys (and parallel minors) resolve', allKeys, true);
 
 check('minor-whoop Fm i9', eng.chartSteps('minor-whoop', 'Fm')?.[0]?.symbol, 'Fm9');
+check('Fm bass walk chrom-to-5 uses parallel table', eng.bassWalk('chrom-to-5', 'Fm').length, 4);
+check('Fm hook chords have MIDI', eng.hookChordDetails('Fm').every((h) => h.notesMidi.length > 0), true);
+check('Fm hook I is minor', /Fm/.test(eng.hookChordDetails('Fm').find((h) => h.role === 'I')?.symbol || ''), true);
 check('keyName Fm', keyName(parseKey('Fm')), 'Fm');
 check('normalize Fm', normalizeKeyName('Fm', true), 'Fm');
 check('normalize Ab', normalizeKeyName('Ab'), 'Ab');

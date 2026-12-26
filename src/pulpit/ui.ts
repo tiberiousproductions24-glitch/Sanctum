@@ -27,6 +27,7 @@ export class PulpitUI {
       () => app.p.settings.linkEnabled && app.link.state.connected,
     );
     this.player.onChange = () => this.refresh();
+    this.player.onKey = (kn) => this.app.setSessionKey(kn);
     app.on((w) => {
       if (w === 'tempo' || w === 'link') this.player.syncFromProject();
       if (w === 'tempo' && this.player.state.open && app.p.settings.linkEnabled) {
@@ -234,7 +235,6 @@ export class PulpitUI {
   private pickKey(kn: string) {
     const k = parseKey(kn + (this.player.state.key.mode === 'minor' ? 'm' : ''))!;
     this.player.setKey(k, this.player.state.playing ? 'beat' : 'immediate');
-    this.app.setSessionKey?.(keyName(this.player.state.key));
     this.refresh();
   }
 
@@ -402,13 +402,13 @@ export class PulpitUI {
     const sel = this.root.querySelector('.prog-sel') as HTMLSelectElement | null;
     if (sel && !s.followMePatternId && sel.value !== s.progressionId) sel.value = s.progressionId;
     const hooks = this.player.followMe?.hookChordDetails(keyName(s.key)) || [];
-    this.root.querySelectorAll('.pulpit-hooks .hook').forEach((b, i) => {
-      const hk = hooks[i];
-      if (!hk) return;
-      (b as HTMLElement).textContent = hk.symbol;
-      b.setAttribute('aria-label', `Hook chord ${hk.symbol}`);
-      (b as HTMLButtonElement).onclick = () => this.player.playHook(hk.role);
-    });
+    const hookRow = this.root.querySelector('.pulpit-hooks');
+    if (hookRow) {
+      hookRow.innerHTML = '';
+      for (const hk of hooks.slice(0, 8)) {
+        hookRow.append(h('button', { class: 'hook', 'aria-label': `Hook chord ${hk.symbol}`, onclick: () => this.player.playHook(hk.role) }, hk.symbol));
+      }
+    }
     const fmSel = this.root.querySelector('.fm-sel') as HTMLSelectElement | null;
     if (fmSel) {
       const want = s.followMePatternId || '';
