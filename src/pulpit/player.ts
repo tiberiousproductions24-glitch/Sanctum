@@ -128,6 +128,7 @@ export class PulpitPlayer {
     const mode = cp?.mode || lib?.mode;
     if (mode && this.state.key.mode !== mode) {
       this.state.key = { tonic: this.state.key.tonic, mode };
+      this.onKey?.(keyName(this.state.key));
     }
     if (cp?.defaultKey) {
       const parsed = parseKey(cp.defaultKey);
@@ -154,9 +155,14 @@ export class PulpitPlayer {
         }
       }
       try {
-        engine.setKey(keyName(this.state.key), this.state.key.mode);
         if (this.state.followMePatternId) engine.setShoutPattern(this.state.followMePatternId);
         else engine.setChartProgression(this.state.progressionId);
+        const cp = this.state.followMePatternId ? null : engine.chartProgression(this.state.progressionId);
+        if (cp?.mode && this.state.key.mode !== cp.mode) {
+          this.state.key = { tonic: this.state.key.tonic, mode: cp.mode };
+          this.onKey?.(keyName(this.state.key));
+        }
+        engine.setKey(keyName(this.state.key), this.state.key.mode);
       } catch { /* stale id */ }
       this.refreshIntensityCue();
     }

@@ -128,12 +128,19 @@ export class FollowMeEngine {
     });
   }
 
+  /** Look up a chart row. Major-only libraries fall back to the parallel major when the key is minor. */
+  private chartRow(table: Record<string, ChartStep[]> | undefined, prog: { mode?: string }, key: string): ChartStep[] | null {
+    if (!table) return null;
+    const preferMinor = prog.mode === 'minor';
+    const kn = normalizeKeyName(key, preferMinor);
+    const major = normalizeKeyName(String(key || '').replace(/(m|min|minor)$/i, ''), false);
+    return table[kn] || table[key] || table[major] || null;
+  }
+
   chartSteps(progressionId: string, key: string): ChartStep[] | null {
     const prog = this.chartProgression(progressionId);
     if (!prog?.charts) return null;
-    const preferMinor = prog.mode === 'minor';
-    const kn = normalizeKeyName(key, preferMinor);
-    return prog.charts[kn] || prog.charts[key] || prog.charts[normalizeKeyName(key, false)] || null;
+    return this.chartRow(prog.charts, prog, key);
   }
 
   /** Easy Play steps: chart lookup preferred; shout pattern fallback; else empty. */
@@ -277,9 +284,7 @@ export class FollowMeEngine {
   endingSteps(progressionId: string, key: string): ChartStep[] {
     const prog = this.chartProgression(progressionId);
     if (!prog?.endingCharts) return [];
-    const preferMinor = prog.mode === 'minor';
-    const kn = normalizeKeyName(key, preferMinor);
-    return prog.endingCharts[kn] || prog.endingCharts[key] || [];
+    return this.chartRow(prog.endingCharts, prog, key) || [];
   }
 
   organRunsForLevel(lane: 'shout' | 'worship', level: number) {

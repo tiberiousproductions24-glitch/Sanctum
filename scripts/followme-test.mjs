@@ -73,6 +73,19 @@ check('intensity shout 1-4 only', Object.keys(charts.intensityWiring.shoutLevel)
 check('intensity worship 1-4 only', Object.keys(charts.intensityWiring.worshipLevel), ['1', '2', '3', '4']);
 
 const eng = new FollowMeEngine(shout, charts);
+const classicPath = path.join(root, 'content/chord-maps/follow-me-shout-reference.json');
+check('classic shout reference exists', fs.existsSync(classicPath), true);
+if (fs.existsSync(classicPath)) {
+  const classic = JSON.parse(fs.readFileSync(classicPath, 'utf8'));
+  const classicEng = new FollowMeEngine(shout, charts, classic);
+  classicEng.setChartLibrary('classic');
+  const classicId = classicEng.firstProgressionId();
+  const majorSteps = classicEng.chartSteps(classicId, 'F');
+  const minorSteps = classicEng.chartSteps(classicId, 'Fm');
+  check('classic chart resolves in F', !!majorSteps?.length, true);
+  check('classic chart resolves when the locked key is Fm', JSON.stringify(minorSteps), JSON.stringify(majorSteps));
+  check('classic Easy Play stays on the selected chart in Fm', classicEng.stepsForEasyPlay({ key: 'Fm', mode: 'minor', progressionId: classicId }).length > 0, true);
+}
 check('engine feature', eng.featureName(), 'Follow Me');
 check('engine subtitle', eng.featureSubtitle(), 'Preacher Assist');
 check('engine default progression', eng.progressionId, 'whoop-14');
