@@ -157,11 +157,8 @@ export class PulpitPlayer {
       try {
         if (this.state.followMePatternId) engine.setShoutPattern(this.state.followMePatternId);
         else engine.setChartProgression(this.state.progressionId);
-        const cp = this.state.followMePatternId ? null : engine.chartProgression(this.state.progressionId);
-        if (cp?.mode && this.state.key.mode !== cp.mode) {
-          this.state.key = { tonic: this.state.key.tonic, mode: cp.mode };
-          this.onKey?.(keyName(this.state.key));
-        }
+        // Keep the saved key, including a minor or major lock made after the chart was chosen.
+        // Chart lookup falls back to the parallel spelling when a library omits that mode.
         engine.setKey(keyName(this.state.key), this.state.key.mode);
       } catch { /* stale id */ }
       this.refreshIntensityCue();

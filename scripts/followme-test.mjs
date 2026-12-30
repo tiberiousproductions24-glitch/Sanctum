@@ -85,6 +85,9 @@ if (fs.existsSync(classicPath)) {
   check('classic chart resolves in F', !!majorSteps?.length, true);
   check('classic chart resolves when the locked key is Fm', JSON.stringify(minorSteps), JSON.stringify(majorSteps));
   check('classic Easy Play stays on the selected chart in Fm', classicEng.stepsForEasyPlay({ key: 'Fm', mode: 'minor', progressionId: classicId }).length > 0, true);
+  const playerSrc = fs.readFileSync(path.join(root, 'src/pulpit/player.ts'), 'utf8');
+  const attach = playerSrc.slice(playerSrc.indexOf('attachFollowMe'), playerSrc.indexOf('setFollowMePattern'));
+  check('reload keeps the saved key mode', /this\.state\.key = \{ tonic: this\.state\.key\.tonic, mode: cp\.mode \}/.test(attach), false);
 }
 check('engine feature', eng.featureName(), 'Follow Me');
 check('engine subtitle', eng.featureSubtitle(), 'Preacher Assist');
