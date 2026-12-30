@@ -107,6 +107,8 @@ const shortName = (n: string) => n.replace(/\(.*?\)/g, '').trim().toUpperCase().
 export function adaptManifest(m: Manifest, baseUrl: string): SoundBank[] {
   const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   return (m.banks || []).map((b) => {
+    // v0.4.0: Drill Pulpit is the public name Drill Sanctuary. Old manifests still load.
+    if (b.id === 'drill-pulpit') { b = { ...b, id: 'drill-sanctuary', name: b.name === 'Drill Pulpit' ? 'Drill Sanctuary' : b.name }; }
     const sounds: (SoundDef | null)[] = Array(16).fill(null);
     b.pads.forEach((p, i) => {
       const slot = Math.max(0, Math.min(15, (p.pad ?? i + 1) - 1));

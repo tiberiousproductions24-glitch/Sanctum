@@ -43,7 +43,7 @@ export function mountApp(license: LicensePayload, st: LicenseState) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
 
   (window as any).__sanctum = { app, view, sheets };
-  // Beat Theory maps: Follow Me shout library + Chords theory drop-in (non-blocking).
+  // Follow Me 12-key library + Chords Beat Theory drop-in (non-blocking).
   Promise.all([
     loadFollowMe().then((eng) => { view.pulpitUI?.player.attachFollowMe(eng); }).catch((e) => console.warn('[Follow Me]', e)),
     loadBeatTheoryMapsFromContent().catch((e) => console.warn('[Beat Theory]', e)),

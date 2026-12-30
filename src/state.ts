@@ -39,6 +39,8 @@ export interface Project {
   pads: PadSlot[]; bankSources: (string | null)[]; currentBank: number; selectedPad: number;
   theme: Theme; settings: Settings; lab: Lab; access: AccessState;
   savedAt?: string;
+  /** Session key for live MIDI organ/bass pads (gospel spelling, e.g. Ab or Fm). */
+  sessionKey?: string;
 }
 
 export const emptyPattern = (i: number): Pattern => ({ name: `Pattern ${i + 1}`, bars: 2, events: [] });
@@ -51,6 +53,7 @@ export function defaultProject(): Project {
     songChain: [], songMode: false,
     bankSources: Array(8).fill(null), currentBank: 0, selectedPad: 0,
     theme: 'dark',
+    sessionKey: 'Ab',
     settings: {
       velocityMode: 'auto', fixedVelocity: 110, velocityCurve: 1.6, velocityPreset: 'hard',
       latencyHint: 0, touchCompMs: 0, preLightMs: 8,
@@ -62,6 +65,18 @@ export function defaultProject(): Project {
     lab: { roundTripMs: null, roundTripJitterMs: null, tapOffsetMs: null, tapJitterMs: null, measuredAt: null, route: 'default output' },
     access: 'owner',
   };
+}
+
+/** Saved sessions from before v0.4.0 still name the drill bank Drill Pulpit. */
+export function migrateLegacyBankIds(project: Project) {
+  const rewrite = (id: string | null) => {
+    if (!id) return id;
+    if (id === 'ext.drill-pulpit' || id === 'drill-pulpit') return 'ext.drill-sanctuary';
+    if (id.startsWith('ext.drill-pulpit.')) return 'ext.drill-sanctuary.' + id.slice('ext.drill-pulpit.'.length);
+    return id;
+  };
+  if (Array.isArray(project.bankSources)) project.bankSources = project.bankSources.map((id) => rewrite(id));
+  if (Array.isArray(project.pads)) for (const pad of project.pads) pad.sound = rewrite(pad.sound);
 }
 
 const KEY = 'sanctum.project.v1';
@@ -81,6 +96,7 @@ export function loadProject(): { project: Project; restored: boolean } {
       if (!project.settings.velocityPreset) project.settings.velocityPreset = 'hard';
       if (project.settings.padSkin !== 'acrylic' && project.settings.padSkin !== 'hardware') project.settings.padSkin = 'acrylic';
       if (!Array.isArray(project.patterns) || project.patterns.length === 0) project.patterns = d.patterns;
+      migrateLegacyBankIds(project);
       return { project, restored: true };
     }
   } catch (e) { console.warn('autosave restore failed', e); }

@@ -3,8 +3,8 @@ FOLLOW ME / PREACHER ASSIST — Ab preview
 Official: Follow Me    Subtitle: Preacher Assist
 Feel: Preaching hold    Control: Easy Play    Voice: Follow Voice
 Intensity: Shout 1–4 / Worship 1–4
-Do not use in UI: Whoop Triggerz, Whoop Trigger, Hook Trigger
-Legacy code: src/pulpit/   Legacy UI title: PULPIT (rename pending)
+Do not use in UI: third-party trigger-product names
+Legacy code: src/pulpit/   UI title: Follow Me / Preacher Assist
 
 1) whoop-14  Preaching 1–4  in Ab
    Tokens: I9 – IV9 – I9 – IV9

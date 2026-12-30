@@ -1,9 +1,10 @@
 // Pure Follow Me engine — no DOM / AudioContext. Safe for node strip-type tests.
 import type {
   ChartProgression, ChartStep, EasyPlayStep, FollowMePattern, IntensityCue,
-  PadLaunch, PulpitChartsFile, ResolvedChord, ShoutChordMap,
+  HookChord, PadLaunch, PulpitChartsFile, ResolvedChord, ShoutChordMap,
 } from './types';
 import { FOLLOW_ME_NAME, FOLLOW_ME_SUBTITLE } from './types';
+import { chordIn, parseKey, voice, bassNote } from '../pulpit/theory';
 
 export { FOLLOW_ME_NAME, FOLLOW_ME_SUBTITLE };
 
@@ -30,13 +31,17 @@ export function normalizeKeyName(key: string, preferMinor = false): string {
 export class FollowMeEngine {
   shout: ShoutChordMap;
   charts: PulpitChartsFile;
+  classicCharts: PulpitChartsFile | null;
+  chartLibrary: 'primary' | 'classic';
   patternId: string | null;
   progressionId: string | null;
   keyName: string;
 
-  constructor(shout: ShoutChordMap, charts: PulpitChartsFile) {
+  constructor(shout: ShoutChordMap, charts: PulpitChartsFile, classicCharts: PulpitChartsFile | null = null) {
     this.shout = shout;
     this.charts = charts;
+    this.classicCharts = classicCharts;
+    this.chartLibrary = 'primary';
     this.patternId = null;
     this.progressionId = charts.progressions?.[0]?.id || null;
     this.keyName = normalizeKeyName(charts.progressions?.[0]?.defaultKey || 'Ab');
@@ -44,15 +49,27 @@ export class FollowMeEngine {
 
   featureName() { return this.charts.feature || FOLLOW_ME_NAME; }
   featureSubtitle() { return this.charts.featureSubtitle || FOLLOW_ME_SUBTITLE; }
-  sourceLabel() { return this.charts.sourceLabel || ''; }
-  firstProgressionId(): string | null { return this.charts.progressions?.[0]?.id || null; }
+  sourceLabel() {
+    if (this.chartLibrary === 'classic') return this.classicCharts?.sourceLabel || 'Classic shout reference transcription';
+    return this.charts.sourceLabel || 'Follow Me 12-key charts';
+  }
+  firstProgressionId(): string | null { return this.activeCharts().progressions?.[0]?.id || null; }
+  activeCharts(): PulpitChartsFile { return this.chartLibrary === 'classic' && this.classicCharts ? this.classicCharts : this.charts; }
+  setChartLibrary(lib: 'primary' | 'classic') {
+    if (lib === 'classic' && !this.classicCharts) return this.chartLibrary;
+    this.chartLibrary = lib;
+    const first = this.firstProgressionId();
+    if (first) this.setChartProgression(first);
+    return this.chartLibrary;
+  }
+  listClassicProgressions(): ChartProgression[] { return this.classicCharts?.progressions?.slice() || []; }
 
   listShoutPatterns(): FollowMePattern[] {
     return this.shout.patterns.slice();
   }
 
   listChartProgressions(): ChartProgression[] {
-    return this.charts.progressions?.slice() || [];
+    return this.activeCharts().progressions?.slice() || [];
   }
 
   listKeys(mode: 'major' | 'minor' = 'major'): string[] {
@@ -67,7 +84,9 @@ export class FollowMeEngine {
   }
 
   chartProgression(id: string) {
-    return this.charts.progressions?.find((p) => p.id === id);
+    return this.activeCharts().progressions?.find((p) => p.id === id)
+      || this.charts.progressions?.find((p) => p.id === id)
+      || this.classicCharts?.progressions?.find((p) => p.id === id);
   }
 
   setShoutPattern(id: string) {
@@ -109,12 +128,19 @@ export class FollowMeEngine {
     });
   }
 
+  /** Look up a chart row. Major-only libraries fall back to the parallel major when the key is minor. */
+  private chartRow(table: Record<string, ChartStep[]> | undefined, prog: { mode?: string }, key: string): ChartStep[] | null {
+    if (!table) return null;
+    const preferMinor = prog.mode === 'minor';
+    const kn = normalizeKeyName(key, preferMinor);
+    const major = normalizeKeyName(String(key || '').replace(/(m|min|minor)$/i, ''), false);
+    return table[kn] || table[key] || table[major] || null;
+  }
+
   chartSteps(progressionId: string, key: string): ChartStep[] | null {
     const prog = this.chartProgression(progressionId);
     if (!prog?.charts) return null;
-    const preferMinor = prog.mode === 'minor';
-    const kn = normalizeKeyName(key, preferMinor);
-    return prog.charts[kn] || prog.charts[key] || prog.charts[normalizeKeyName(key, false)] || null;
+    return this.chartRow(prog.charts, prog, key);
   }
 
   /** Easy Play steps: chart lookup preferred; shout pattern fallback; else empty. */
@@ -129,11 +155,13 @@ export class FollowMeEngine {
     const patId = opts.shoutPatternId ?? this.patternId;
 
     if (progId) {
+      const prog = this.chartProgression(progId);
       const steps = this.chartSteps(progId, key);
       if (steps?.length) {
-        return steps.map((s) => ({
+        const beats = prog?.beatsPerChord || 4;
+        const mapped = steps.map((s) => ({
           c: s.token,
-          beats: 4,
+          beats,
           cue: s.symbol,
           notesMidi: s.notesMidi,
           bassMidi: s.bassMidi,
@@ -141,6 +169,20 @@ export class FollowMeEngine {
           hit: s.intensityCue === 'hit' || undefined,
           run: s.intensityCue === 'run' || undefined,
         }));
+        const ending = this.endingSteps(progId, key);
+        for (const s of ending) {
+          mapped.push({
+            c: s.token,
+            beats: prog?.beatsPerChord || 4,
+            cue: s.symbol,
+            notesMidi: s.notesMidi,
+            bassMidi: s.bassMidi,
+            intensityCue: s.intensityCue,
+            hit: undefined,
+            run: undefined,
+          });
+        }
+        return mapped;
       }
     }
     if (patId) {
@@ -189,11 +231,60 @@ export class FollowMeEngine {
   }
 
   hookChords(key = this.keyName): string[] {
-    const kn = normalizeKeyName(key);
+    return this.hookChordDetails(key).map((h) => h.token);
+  }
+
+  private tableKey(key: string): string {
+    const minor = /m$/i.test(key);
+    return normalizeKeyName(key, minor).replace(/m$/, '');
+  }
+
+  hookChordDetails(key = this.keyName): HookChord[] {
+    const minor = /m$/i.test(key);
+    const kn = normalizeKeyName(key, minor);
     const fromCharts = this.charts.hookChords?.byKey?.[kn] || this.charts.hookChords?.byKey?.[key];
-    if (fromCharts?.length) return fromCharts.map((h) => h.token);
-    const table = this.shout.resolvedAllKeys[kn];
-    return table ? table.map((c) => c.token) : ['I7', 'IV7', 'V7', 'bVII7'];
+    if (fromCharts?.length) return fromCharts.map((h) => ({ ...h }));
+    if (minor) {
+      const parsed = parseKey(kn);
+      if (parsed) {
+        const roles: Array<[string, string]> = [
+          ['I', 'i9'], ['IV', 'iv9'], ['V', 'V7'], ['bVII', 'bVII7'], ['ii', 'iim7b5'],
+          ['vi', 'bVImaj7'], ['I7', 'i7'], ['V7#9', 'V7#9'], ['#ivdim7', '#ivdim7'], ['I/5', 'i/5'],
+        ];
+        return roles.map(([role, token]) => {
+          try {
+            const ch = chordIn(token, parsed);
+            return { role, token, symbol: ch.name, notesMidi: voice(ch, 48, 5), bassMidi: bassNote(ch, 28) };
+          } catch {
+            return { role, token, symbol: token, notesMidi: [], bassMidi: 0 };
+          }
+        });
+      }
+    }
+    const table = this.shout.resolvedAllKeys[this.tableKey(key)];
+    if (table?.length) {
+      return table.map((c) => ({ role: c.token, token: c.token, symbol: c.name, notesMidi: c.notesMidi, bassMidi: c.bassMidi }));
+    }
+    return ['I7', 'IV7', 'V7', 'bVII7'].map((token) => ({ role: token, token, symbol: token, notesMidi: [], bassMidi: 0 }));
+  }
+
+  bassWalk(id: string, key = this.keyName): number[] {
+    const minor = /m$/i.test(key);
+    const kn = normalizeKeyName(key, minor);
+    const walk = this.charts.bassWalks?.walks?.find((w) => w.id === id);
+    const table = this.tableKey(kn);
+    const midi = walk?.exampleMidi?.[kn] || walk?.exampleMidi?.[table] || walk?.exampleMidi?.[key] || [];
+    if (!minor || !midi.length) return midi.slice();
+    // Walk tables are stored for major keys. chrom-to-5 opens on the major third;
+    // natural minor flattens that approach. chrom-to-4 opens on degree 2, which is unchanged.
+    if (id === 'chrom-to-5' && midi.length) return [midi[0] - 1, ...midi.slice(1)];
+    return midi.slice();
+  }
+
+  endingSteps(progressionId: string, key: string): ChartStep[] {
+    const prog = this.chartProgression(progressionId);
+    if (!prog?.endingCharts) return [];
+    return this.chartRow(prog.endingCharts, prog, key) || [];
   }
 
   organRunsForLevel(lane: 'shout' | 'worship', level: number) {
@@ -216,7 +307,7 @@ export class FollowMeEngine {
     return { symbols: steps.map((s) => s.symbol), tokens: steps.map((s) => s.token), notes: steps.map((s) => s.notesMidi), bass: steps.map((s) => s.bassMidi) };
   }
 
-  /** Ab whoop-14 sanity from legacy Beat Theory charts (PREVIEW_PULPIT.txt). */
+  /** Ab preaching 1–4 sanity from the Beat Theory charts (PREVIEW_PULPIT.txt). */
   previewAbWhoop14() {
     const steps = this.chartSteps('whoop-14', 'Ab') || [];
     return {
@@ -237,55 +328,53 @@ export function assertShoutMapShape(map: ShoutChordMap): string[] {
   return errs;
 }
 
-/** v0.3.4 chart source: shout reference transcription (chord-maps/lawrence/progressions.json). */
-export const REFERENCE_PROGRESSION_IDS = [
-  'lw-shout-cadence', 'lw-shout-cadence-vi7', 'lw-aug-lick', 'lw-turnaround-lift', 'lw-half-step-lift',
-  'lw-walkup-low', 'lw-two-chromatic-low', 'lw-lift-shout', 'lw-lift-shout-ext', 'lw-lift-tag',
+export const FOLLOW_ME_PROGRESSION_IDS = [
+  'whoop-14', 'whoop-145', 'two-five-one', 'one-six-two-five', 'passing-walk',
+  'minor-whoop', 'minor-walk', 'band-hits', 'tune-up', 'altar-call',
+  'shout-14', 'shout-1415', 'shout-minor', 'shout-fast-1625', 'i-iv-v-bvii',
 ];
-export const CHECK_BY_EAR_IDS = ['lw-walkup-low', 'lw-two-chromatic-low'];
-const CHART_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const MAJOR_CHART_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const MINOR_CHART_KEYS = ['Cm', 'Dbm', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'Abm', 'Am', 'Bbm', 'Bm'];
 
+/** Primary Follow Me library: Beat Theory 15 progressions × 12 keys. */
 export function assertChartsShape(charts: PulpitChartsFile): string[] {
-  const errs: string[] = [];
-  const progs = charts.progressions || [];
-  if (charts.source !== 'reference-transcription') errs.push('source should be reference-transcription, got ' + charts.source);
-  if (!charts.sourceLabel || !/reference transcription/i.test(charts.sourceLabel)) errs.push('sourceLabel must say "reference transcription"');
-  if (progs.length !== REFERENCE_PROGRESSION_IDS.length) errs.push(`expected ${REFERENCE_PROGRESSION_IDS.length} progressions, got ${progs.length}`);
-  for (const id of REFERENCE_PROGRESSION_IDS) if (!progs.find((p) => p.id === id)) errs.push('missing progression ' + id);
-  for (const p of progs) {
-    for (const k of [...CHART_KEYS, 'F#']) {
-      const c = p.charts?.[k];
-      if (!c || c.length !== p.tokens.length) { errs.push(`${p.id} chart ${k} missing/short`); continue; }
-      for (const s of c) {
-        if (!s.notesMidi?.length || s.bassMidi < 28 || s.bassMidi > 39) errs.push(`${p.id} ${k} ${s.token} bad voicing`);
-      }
-    }
-    if (!!p.checkByEar !== CHECK_BY_EAR_IDS.includes(p.id)) errs.push(`${p.id} checkByEar flag wrong`);
-  }
-  const cad = progs.find((p) => p.id === 'lw-shout-cadence')?.charts?.['Gb'];
-  if (!cad || JSON.stringify(cad.map((s) => s.symbol)) !== JSON.stringify(['Ebm7', 'Dbsus4', 'Gbm', 'Gb'])) {
-    errs.push('lw-shout-cadence Gb expected Ebm7 Dbsus4 Gbm Gb got ' + (cad ? cad.map((s) => s.symbol).join(' ') : 'none'));
-  }
-  if (!charts.intensityWiring?.shoutLevel?.['4'] || !charts.intensityWiring?.worshipLevel?.['4']) {
-    errs.push('intensityWiring needs shoutLevel/worshipLevel 1–4');
-  }
-  return errs;
+  return assertLegacyChartsShape(charts);
 }
 
-/** Legacy Beat Theory charts (pulpit-12key-charts.json) — unused since v0.3.4, kept for rollback. */
+/** Beat Theory charts (pulpit-12key-charts.json). */
 export function assertLegacyChartsShape(charts: PulpitChartsFile): string[] {
   const errs: string[] = [];
   const progs = charts.progressions || [];
+  if (charts.feature && charts.feature !== 'Follow Me') errs.push('feature should be Follow Me, got ' + charts.feature);
+  if (charts.featureSubtitle && charts.featureSubtitle !== 'Preacher Assist') errs.push('featureSubtitle should be Preacher Assist');
   if (progs.length !== 15) errs.push(`expected 15 progressions, got ${progs.length}`);
-  const want = ['whoop-14', 'whoop-145', 'two-five-one', 'one-six-two-five', 'passing-walk', 'minor-whoop', 'minor-walk', 'band-hits', 'tune-up', 'altar-call', 'shout-14', 'shout-1415', 'shout-minor', 'shout-fast-1625', 'i-iv-v-bvii'];
-  for (const id of want) if (!progs.find((p) => p.id === id)) errs.push('missing progression ' + id);
+  for (const id of FOLLOW_ME_PROGRESSION_IDS) if (!progs.find((p) => p.id === id)) errs.push('missing progression ' + id);
+  for (const p of progs) {
+    const keys = p.mode === 'minor' ? MINOR_CHART_KEYS : MAJOR_CHART_KEYS;
+    for (const k of keys) {
+      const c = p.charts?.[k];
+      if (!c || c.length !== p.tokens.length) { errs.push(`${p.id} chart ${k} missing/short`); continue; }
+      for (const s of c) {
+        if (!s.notesMidi?.length) errs.push(`${p.id} ${k} ${s.token} missing notesMidi`);
+        if (s.bassMidi < 28 || s.bassMidi > 39) errs.push(`${p.id} ${k} ${s.token} bassMidi ${s.bassMidi} outside 28–39`);
+        if (s.notesMidi?.some((n) => n < 48)) errs.push(`${p.id} ${k} ${s.token} voice below 48`);
+      }
+    }
+    if (p.ending?.length) {
+      for (const k of keys) {
+        const end = p.endingCharts?.[k];
+        if (!end || end.length !== p.ending.length) errs.push(`${p.id} endingCharts ${k} missing/short`);
+      }
+    }
+  }
   const ab = progs.find((p) => p.id === 'whoop-14')?.charts?.['Ab'];
   if (!ab || ab.length < 4) errs.push('whoop-14 Ab chart missing');
-  else {
-    if (ab[0].symbol !== 'Ab9' || ab[1].symbol !== 'Db9') errs.push(`whoop-14 Ab expected Ab9/Db9 got ${ab[0].symbol}/${ab[1].symbol}`);
+  else if (ab[0].symbol !== 'Ab9' || ab[1].symbol !== 'Db9') {
+    errs.push(`whoop-14 Ab expected Ab9/Db9 got ${ab[0].symbol}/${ab[1].symbol}`);
   }
   const iv = progs.find((p) => p.id === 'i-iv-v-bvii')?.charts?.['Ab'];
-  if (iv) {
+  if (!iv) errs.push('i-iv-v-bvii Ab chart missing');
+  else {
     const names = iv.map((s) => s.symbol);
     if (JSON.stringify(names) !== JSON.stringify(['Ab7', 'Db7', 'Eb7', 'Gb7'])) {
       errs.push('i-iv-v-bvii Ab expected Ab7 Db7 Eb7 Gb7 got ' + names.join(' '));
@@ -293,6 +382,52 @@ export function assertLegacyChartsShape(charts: PulpitChartsFile): string[] {
   }
   if (!charts.intensityWiring?.shoutLevel?.['4'] || !charts.intensityWiring?.worshipLevel?.['4']) {
     errs.push('intensityWiring needs shoutLevel/worshipLevel 1–4');
+  }
+  if (charts.intensityWiring?.shoutLevel?.['5'] || charts.intensityWiring?.worshipLevel?.['5']) {
+    errs.push('intensityWiring must stay on 1–4 (no fifth detent)');
+  }
+  const hooks = charts.hookChords?.byKey || {};
+  for (const k of MAJOR_CHART_KEYS) if (!hooks[k]?.length) errs.push('hookChords missing key ' + k);
+  const walks = charts.bassWalks?.walks || [];
+  for (const id of ['chrom-to-5', 'chrom-to-4', 'octave-pops', 'ghost-shout']) {
+    const w = walks.find((x) => x.id === id);
+    if (!w) errs.push('missing bass walk ' + id);
+    else for (const k of MAJOR_CHART_KEYS) if (!w.exampleMidi?.[k]?.length) errs.push(`bass walk ${id} missing ${k}`);
+  }
+  const cues = charts.organRunCues || [];
+  const minById: Record<string, number> = { 'talk-stab': 2, 'mixo-down': 3, 'gliss-up': 3, 'blues-fill': 4 };
+  for (const [id, min] of Object.entries(minById)) {
+    const cue = cues.find((c) => c.id === id);
+    if (!cue) errs.push('missing organ run cue ' + id);
+    else if (cue.minLevel !== min) errs.push(`organ cue ${id} minLevel ${cue.minLevel} want ${min}`);
+  }
+  return errs;
+}
+
+/** v0.3.4 chart source: shout reference transcription (chord-maps/lawrence/progressions.json). */
+export const REFERENCE_PROGRESSION_IDS = [
+  'lw-shout-cadence', 'lw-shout-cadence-vi7', 'lw-aug-lick', 'lw-turnaround-lift', 'lw-half-step-lift',
+  'lw-walkup-low', 'lw-two-chromatic-low', 'lw-lift-shout', 'lw-lift-shout-ext', 'lw-lift-tag',
+];
+export const CHECK_BY_EAR_IDS = ['lw-walkup-low', 'lw-two-chromatic-low'];
+const REFERENCE_CHART_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+export function assertReferenceChartsShape(charts: PulpitChartsFile): string[] {
+  const errs: string[] = [];
+  const progs = charts.progressions || [];
+  if (charts.source !== 'reference-transcription') errs.push('source should be reference-transcription, got ' + charts.source);
+  if (!charts.sourceLabel || !/reference transcription/i.test(charts.sourceLabel)) errs.push('sourceLabel must say "reference transcription"');
+  if (progs.length !== REFERENCE_PROGRESSION_IDS.length) errs.push(`expected ${REFERENCE_PROGRESSION_IDS.length} progressions, got ${progs.length}`);
+  for (const id of REFERENCE_PROGRESSION_IDS) if (!progs.find((p) => p.id === id)) errs.push('missing progression ' + id);
+  for (const p of progs) {
+    for (const k of [...REFERENCE_CHART_KEYS, 'F#']) {
+      const c = p.charts?.[k];
+      if (!c || c.length !== p.tokens.length) { errs.push(`${p.id} chart ${k} missing/short`); continue; }
+      for (const s of c) {
+        if (!s.notesMidi?.length || s.bassMidi < 28 || s.bassMidi > 39) errs.push(`${p.id} ${k} ${s.token} bad voicing`);
+      }
+    }
+    if (!!p.checkByEar !== CHECK_BY_EAR_IDS.includes(p.id)) errs.push(`${p.id} checkByEar flag wrong`);
   }
   return errs;
 }

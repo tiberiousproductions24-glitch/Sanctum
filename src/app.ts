@@ -2,6 +2,7 @@
 import { Engine } from './audio/engine';
 import { GENERATORS } from './audio/synth';
 import { BUILTIN_BANKS, COMING_SOON, METRONOME, loadManifestBanks, type SoundBank, type SoundDef } from './audio/kits';
+import { LIVE_ORGAN, LIVE_BASS, DEFAULT_PAD_BANKS, buildShoutKit, combineBanks, renderLivePad, livePadCacheId } from './audio/service-banks';
 import { Sequencer } from './seq/transport';
 import { LinkClient } from './sync/link';
 import { Midi, type CcTarget } from './sync/midi';
@@ -34,7 +35,7 @@ export class App {
   link: LinkClient;
   midi = new Midi();
   sounds = new Map<string, SoundDef>();
-  banks: SoundBank[] = [...BUILTIN_BANKS];
+  banks: SoundBank[] = [...BUILTIN_BANKS, LIVE_ORGAN, LIVE_BASS];
   extBanks: SoundBank[] = [];
   comingSoon = COMING_SOON;
   bankLoad = new Map<string, 'loading' | 'ready' | 'error'>();
@@ -48,14 +49,27 @@ export class App {
   private warned = '';
   fromMidi = false;
   midiLearn: CcTarget | null = null;
-  pulpit: any = null; // set by View (PulpitUI)
+  pulpit: any = null; // set by View (Follow Me / PulpitUI)
 
   constructor() {
     const { project, restored } = loadProject();
     this.p = project; this.restored = restored;
     for (const b of this.banks) for (const s of b.sounds) if (s) this.sounds.set(s.id, s);
     this.sounds.set(METRONOME.hi.id, METRONOME.hi); this.sounds.set(METRONOME.lo.id, METRONOME.lo);
-    if (!restored) { this.assignBank(0, 'foundation', false); this.assignBank(1, 'stagefx', false); }
+    try {
+      const saved = JSON.parse(localStorage.getItem('sanctum.project.v1') || '{}');
+      const pulpit = JSON.parse(localStorage.getItem('sanctum.pulpit.v1') || '{}');
+      // loadProject() fills a missing sessionKey with Ab, so upgraded saves must still
+      // pick up the Follow Me key until a session key has actually been stored.
+      if (!(typeof saved.sessionKey === 'string' && saved.sessionKey) && typeof pulpit.keyName === 'string' && pulpit.keyName) {
+        this.p.sessionKey = pulpit.keyName;
+      } else if (!this.p.sessionKey) {
+        this.p.sessionKey = 'Ab';
+      }
+    } catch {
+      if (!this.p.sessionKey) this.p.sessionKey = 'Ab';
+    }
+    if (!restored) { this.assignBank(0, 'live.organ', false); this.assignBank(1, 'live.bass', false); }
     this.seq = new Sequencer(this.engine, () => this.p, {
       voice: (pad, vel, at, src) => this.voice(pad, vel, at, src),
       click: (accent, at) => this.engine.trigger({ at, id: accent ? METRONOME.hi.id : METRONOME.lo.id, vel: accent ? 0.9 : 0.6 }),
@@ -138,16 +152,32 @@ export class App {
     if (!ext.length) return;
     this.extBanks = ext;
     for (const b of ext) { this.banks.push(b); for (const s of b.sounds) if (s) this.sounds.set(s.id, s); }
-    // First run (or banks C–F still empty): drop the church shout banks into C–F.
-    ext.filter((b) => b.group !== 'modern').slice(0, 4).forEach((b, i) => { const slot = 2 + i; if (!this.p.bankSources[slot]) this.assignBank(slot, b.id, false); });
-    // v0.3.1 modern banks: Trap Sanctuary → G, Drill Pulpit → H when those slots are still empty.
-    ext.filter((b) => b.group === 'modern').slice(0, 2).forEach((b, i) => { const slot = 6 + i; if (!this.p.bankSources[slot]) this.assignBank(slot, b.id, false); });
+    const perc = ext.find((b) => b.id === 'ext.shout-percussion') || null;
+    const kit = buildShoutKit(perc);
+    this.banks.push(kit);
+    for (const s of kit.sounds) if (s) this.sounds.set(s.id, s);
+    const drill = ext.find((b) => b.id === 'ext.drill-sanctuary' || b.id === 'ext.drill-pulpit');
+    const fx = ext.find((b) => b.id === 'ext.stage-fx-modern');
+    if (drill && fx) {
+      const combo = combineBanks(drill, fx, 'combo.drill-fx', 'Drill Sanctuary + Stage FX');
+      this.banks.push(combo);
+      for (const s of combo.sounds) if (s) this.sounds.set(s.id, s);
+    }
+    // First run / empty slots: gospel-first map of the 9 shipped soundbanks across A–H.
+    const firstRun = !this.restored || this.p.bankSources.every((id, i) => !id || (i === 0 && id === 'foundation') || (i === 1 && id === 'stagefx'));
+    DEFAULT_PAD_BANKS.forEach((id, slot) => {
+      if (firstRun || !this.p.bankSources[slot]) this.assignBank(slot, id, false);
+    });
     for (const id of new Set(this.p.bankSources)) if (id) this.ensureBankLoaded(id);
     this.save();
     this.emit('banks');
   }
 
-  bank(id: string | null) { return id ? this.banks.find((b) => b.id === id) : undefined; }
+  bank(id: string | null) {
+    if (!id) return undefined;
+    const resolved = id === 'ext.drill-pulpit' || id === 'drill-pulpit' ? 'ext.drill-sanctuary' : id;
+    return this.banks.find((b) => b.id === resolved);
+  }
 
   assignBank(slot: number, bankId: string, load = true) {
     const b = this.bank(bankId); if (!b || b.status === 'coming-soon') return;
@@ -157,8 +187,31 @@ export class App {
     this.save(); this.emit('banks');
   }
 
+  setSessionKey(key: string) {
+    this.p.sessionKey = key || 'Ab';
+    this.save();
+    this.emit('key');
+  }
+
+  private ensureLiveSound(s: SoundDef) {
+    if (!s.gen || !s.gen.startsWith('live-') || !this.engine.ctx) return s.id;
+    const key = this.p.sessionKey || 'Ab';
+    const eng = this.pulpit?.player?.followMe;
+    const walkReady = !!eng;
+    const id = livePadCacheId(s, key) + (walkReady ? '' : ':pending');
+    if (!this.engine.has(id)) {
+      const walk: Record<string, number[]> = {};
+      if (eng) {
+        for (const wid of ['chrom-to-5', 'chrom-to-4', 'octave-pops', 'ghost-shout']) walk[wid] = eng.bassWalk(wid, key);
+      }
+      this.engine.register(id, renderLivePad(this.engine.sampleRate, s, key, walk));
+    }
+    return id;
+  }
+
   async ensureBankLoaded(bankId: string) {
     const b = this.bank(bankId); if (!b || b.status !== 'external' || !this.engine.ctx) return;
+    bankId = b.id;
     if (this.bankLoad.get(bankId)) return;
     this.bankLoad.set(bankId, 'loading'); this.emit('banks');
     let fails = 0;
@@ -182,6 +235,9 @@ export class App {
     if (!ch && s.fallbackFile) ch = await tryUrl(s.fallbackFile);
     if (!ch) throw new Error('no audio');
     if (expected && s.kind === 'loop') ch = ch.map((c) => { const o = new Float32Array(expected); o.set(c.subarray(0, expected)); return o; }); // exact loop length
+    // Browser decode can overshoot the shipped master. Keep playback under -0.9 dBFS without replacing the audio.
+    let peak = 0; for (const c of ch) for (let i = 0; i < c.length; i++) peak = Math.max(peak, Math.abs(c[i]));
+    if (peak > 0.89) { const g = 0.89 / peak; ch = ch.map((c) => { const o = new Float32Array(c.length); for (let i = 0; i < c.length; i++) o[i] = c[i] * g; return o; }); }
     this.engine.register(s.id, ch, sr);
   }
 
@@ -225,8 +281,10 @@ export class App {
     const slot = this.p.pads[global]; if (!slot || slot.mute) return;
     const s = this.soundOf(global); if (!s) return;
     if (s.kind === 'loop') { if (src !== 'live') this.startLoop(global, at || this.engine.now); return; }
+    const playId = this.ensureLiveSound(s);
+    if (!this.engine.has(playId) && s.gen?.startsWith('live-')) return;
     const bank = Math.floor(global / 16);
-    this.engine.trigger({ at, id: s.id, vel: this.velGain(vel), gain: slot.gain, pan: slot.pan, rate: Math.pow(2, slot.tune / 12),
+    this.engine.trigger({ at, id: playId, vel: this.velGain(vel), gain: slot.gain, pan: slot.pan, rate: Math.pow(2, slot.tune / 12),
       choke: s.choke ? `${bank}:${s.choke}` : undefined, key: 'p' + global, decay: slot.decay > 0 ? slot.decay : undefined });
     if (this.p.settings.midiNotesOut && !this.fromMidi) this.midi.sendNote(36 + (global % 16), vel, at ? this.engine.ctxToPerf(at) + this.p.settings.midiClockOffsetMs : undefined, (this.p.settings.midiChannel - 1) & 15);
     if (src !== 'live') this.scheduleFlash(global, vel, this.engine.ctxToPerf(at) - this.p.settings.preLightMs);

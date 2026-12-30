@@ -12,7 +12,7 @@ Also set the pad's `source`, `author`, `license` and `attribution` fields in `ma
 
 ## Modern banks (v0.3.1, 2026-11-05)
 **Synthesized by Tiberious Productions / Sanctum.** 80 sounds in 5 banks (`wav/modern/`, `ogg/modern/`), made with
-`_build/synth_modern.py` (numpy + scipy, 48 kHz). The banks are Trap Sanctuary, Drill Pulpit, Amapiano Praise, Neo-Soul Sunday and Stage FX Modern.
+`_build/synth_modern.py` (numpy + scipy, 48 kHz). The banks are Trap Sanctuary, Drill Sanctuary, Amapiano Praise, Neo-Soul Sunday and Stage FX Modern.
 - Third-party / CC0 audio: **none**. Recorded voices: **none** (the choir pads are formant synthesis).
 - Nothing was downloaded or ripped from YouTube or any other site. `docs/modern-sound-research.md` lists the
   articles used as functional/sonic reference only (techniques, tempos, synthesis recipes).

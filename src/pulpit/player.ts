@@ -1,9 +1,9 @@
-// Sanctum Pulpit performance engine: Easy Play, levels, mutes, quantized key change, band modes.
+// Follow Me performance engine: Easy Play, levels, mutes, quantized key change, band modes.
 import type { Engine } from '../audio/engine';
 import type { Clock } from '../seq/transport';
 import { chordIn, parseKey, keyName, shiftKey, KEY_NAMES, type Key, type Chord } from './theory';
-import { PROGRESSIONS, FEELS, type Progression, type Step } from './library';
-import { renderChord, drumBar, organRun } from './tones';
+import { PROGRESSIONS, FEELS, HOUSE_PRESETS, SHOUT_SETS, type Progression, type Step } from './library';
+import { renderChord, drumBar, organRun, bassTone } from './tones';
 import type { FollowMeEngine, IntensityCue } from '../followme';
 import { FOLLOW_ME_NAME } from '../followme';
 
@@ -28,7 +28,7 @@ export interface PulpitState {
   followVoice: boolean;
   /** Follow Me (Preacher Assist) Beat Theory pattern id, or null = library progression. */
   followMePatternId: string | null;
-  /** Follow Me intensity 1–5 (swell cues); drives density with shoutLevel. */
+  /** Follow Me intensity 1–4 (matches Shout/Worship; no fifth detent). */
   followMeIntensity: number;
   lastChord: Chord | null;
   cue: string;
@@ -45,13 +45,14 @@ export class PulpitPlayer {
   private sampleN = 0;
   private ready = false;
   onChange?: () => void;
+  onKey?: (keyName: string) => void;
   /** Beat Theory Follow Me engine (set by UI/boot once maps load). */
   followMe: FollowMeEngine | null = null;
   lastIntensityCue: IntensityCue | null = null;
 
   constructor(private engine: Engine, private clock: () => Clock, private projectBpm: () => number, private linkEnabled: () => boolean) {
     this.state = this.load() || {
-      open: false, key: parseKey('Ab')!, pendingKey: null, bpm: 92, band: 'full',
+      open: false, key: parseKey('Ab')!, pendingKey: null, bpm: 72, band: 'full',
       progressionId: 'whoop-14', stepIndex: 0, customSteps: null,
       shoutLevel: 0, worshipLevel: 0, drumsMute: false, musicMute: false,
       stageLock: false, playing: false, followVoice: false,
@@ -66,14 +67,14 @@ export class PulpitPlayer {
       const o = JSON.parse(raw);
       const key = parseKey(o.keyName || 'Ab') || { tonic: 8, mode: 'major' as const };
       return {
-        open: false, key, pendingKey: null, bpm: o.bpm || 92, band: o.band === 'duo' || o.band === 'modern' ? o.band : 'full',
+        open: false, key, pendingKey: null, bpm: o.bpm || 72, band: o.band === 'duo' || o.band === 'modern' ? o.band : 'full',
         progressionId: o.progressionId || 'whoop-14', stepIndex: 0,
         customSteps: Array.isArray(o.customSteps) ? o.customSteps : null,
-        shoutLevel: o.shoutLevel | 0, worshipLevel: o.worshipLevel | 0,
+        shoutLevel: Math.max(0, Math.min(4, o.shoutLevel | 0)), worshipLevel: Math.max(0, Math.min(4, o.worshipLevel | 0)),
         drumsMute: !!o.drumsMute, musicMute: !!o.musicMute, stageLock: false,
         playing: false, followVoice: false,
         followMePatternId: typeof o.followMePatternId === 'string' ? o.followMePatternId : null,
-        followMeIntensity: Math.max(1, Math.min(5, (o.followMeIntensity | 0) || 3)),
+        followMeIntensity: Math.max(1, Math.min(4, (o.followMeIntensity | 0) || 3)),
         lastChord: null, cue: '', activity: 'Ready',
       };
     } catch { return null; }
@@ -119,16 +120,34 @@ export class PulpitPlayer {
     const lib = PROGRESSIONS.find((p) => p.id === id);
     const cp = this.followMe?.chartProgression(id);
     if (cp?.bpm) this.state.bpm = cp.bpm;
-    else if (lib) { const feel = FEELS[lib.feel]; if (feel) this.state.bpm = feel.bpm; }
+    else {
+      const shout = SHOUT_SETS.find((s) => s.id === id);
+      if (shout) this.state.bpm = shout.bpm;
+      else if (lib) { const feel = FEELS[lib.feel]; if (feel) this.state.bpm = feel.bpm; }
+    }
+    const mode = cp?.mode || lib?.mode;
+    if (mode && this.state.key.mode !== mode) {
+      this.state.key = { tonic: this.state.key.tonic, mode };
+      this.onKey?.(keyName(this.state.key));
+    }
+    if (cp?.defaultKey) {
+      const parsed = parseKey(cp.defaultKey);
+      if (parsed && !this.state.customSteps) {
+        // Keep the musician's current tonic; only adopt minor/major from the chart.
+        this.state.key = { tonic: this.state.key.tonic, mode: parsed.mode };
+      }
+    }
     this.refreshIntensityCue();
     this.save(); this.emit('Loaded ' + (cp?.name || lib?.name || id));
   }
   attachFollowMe(engine: FollowMeEngine | null) {
     this.followMe = engine;
     if (engine) {
-      // v0.3.4: chart source no longer contains library ids (whoop-14…); default to the first reference chart.
+      if (!this.state.followMePatternId && engine.listClassicProgressions().some((p) => p.id === this.state.progressionId)) {
+        engine.setChartLibrary('classic');
+      }
       if (!this.state.followMePatternId && !engine.chartProgression(this.state.progressionId)) {
-        const first = engine.firstProgressionId();
+        const first = engine.firstProgressionId() || 'whoop-14';
         if (first) {
           this.state.progressionId = first; this.state.stepIndex = 0; this.state.customSteps = null;
           const cp = engine.chartProgression(first);
@@ -136,9 +155,11 @@ export class PulpitPlayer {
         }
       }
       try {
-        engine.setKey(keyName(this.state.key), this.state.key.mode);
         if (this.state.followMePatternId) engine.setShoutPattern(this.state.followMePatternId);
         else engine.setChartProgression(this.state.progressionId);
+        // Keep the saved key, including a minor or major lock made after the chart was chosen.
+        // Chart lookup falls back to the parallel spelling when a library omits that mode.
+        engine.setKey(keyName(this.state.key), this.state.key.mode);
       } catch { /* stale id */ }
       this.refreshIntensityCue();
     }
@@ -210,14 +231,21 @@ export class PulpitPlayer {
     this.engine.trigger({ at: 0, id: this.drumId, vel: 0.85, loop: true, choke: 'pulpit-drums', key: 'pulpit-drums', mono: true, rate });
   }
 
-  private chordSample(ch: Chord, hit: boolean): string {
+  private chordSample(ch: Chord, hit: boolean, step?: Step): string {
     const s = this.state;
-    const intensity = Math.max(s.shoutLevel, s.worshipLevel, 1) / 4;
-    const cacheKey = `${ch.name}|${s.band}|${hit}|${intensity.toFixed(2)}`;
+    const level = Math.max(s.shoutLevel, s.worshipLevel);
+    const intensity = level / 4;
+    const cue = this.lastIntensityCue;
+    const density = level > 0 ? cue?.chordDensity : '';
+    const cacheKey = `${ch.name}|${s.band}|${hit}|${intensity.toFixed(2)}|${(step?.notesMidi || []).join(',')}|${step?.bassMidi || ''}|${density || ''}`;
     const cached = this.chordCache.get(cacheKey);
     if (cached && this.engine.has(cached)) return cached;
     const id = 'pulpit.ch.' + (++this.sampleN);
-    const buf = renderChord(this.engine.sampleRate || 48000, ch, s.band, intensity, hit);
+    const buf = renderChord(this.engine.sampleRate || 48000, ch, s.band, Math.max(intensity, 0.25), hit, {
+      notesMidi: step?.notesMidi,
+      bassMidi: step?.bassMidi,
+      density: density || undefined,
+    });
     this.engine.register(id, buf);
     this.chordCache.set(cacheKey, id);
     // Bound cache size
@@ -250,20 +278,100 @@ export class PulpitPlayer {
   }
 
   fireStep(step: Step, advanceCue: boolean) {
-    const ch = chordIn(step.c, this.state.key);
+    let ch: Chord;
+    try { ch = chordIn(step.c, this.state.key); }
+    catch {
+      ch = { token: step.c, root: this.state.key.tonic, bass: this.state.key.tonic, intervals: [0, 4, 7], name: step.cue || step.c, degree: 0 };
+    }
+    if (step.cue) ch = { ...ch, name: step.cue };
     this.state.lastChord = ch;
     if (advanceCue) this.state.cue = step.cue || ch.name;
     if (!this.state.musicMute) {
-      const id = this.chordSample(ch, !!step.hit);
+      const id = this.chordSample(ch, !!step.hit, step);
       this.engine.trigger({ at: 0, id, vel: step.hit ? 1 : 0.9, choke: 'pulpit-music', key: 'pulpit-music', mono: true });
     }
+    this.maybeBassWalk(ch, step);
+    this.maybeOrganCue(ch, step);
     if (step.run && !this.state.musicMute) {
       const root = 48 + ((ch.root) % 12);
       // pitch-shift pre-rendered C runs via rate
       const rate = Math.pow(2, (root - 60) / 12);
       this.engine.trigger({ at: 0, id: 'pulpit.run.up', vel: 0.85, rate, choke: 'pulpit-run', key: 'pulpit-run' });
     }
-    this.emit(step.hit ? `Hit ${ch.name}` : ch.name);
+    const shout = !this.state.followMePatternId ? this.followMe?.chartProgression(this.state.progressionId) : null;
+    const call = shout?.calls?.length ? shout.calls[Math.max(0, this.state.stepIndex - 1) % shout.calls.length] : '';
+    this.emit(step.hit ? `Hit ${ch.name}` : (call ? `${ch.name} · ${call}` : ch.name));
+  }
+
+  private nextDegree(token?: string): 'IV' | 'V' | '' {
+    const t = (token || '').replace(/^~/, '').replace(/!$/, '');
+    if (/^(IV|iv|4)/.test(t)) return 'IV';
+    if (/^(V|v|5)(?!I|i)/.test(t)) return 'V';
+    return '';
+  }
+
+  private maybeBassWalk(ch: Chord, step: Step) {
+    if (this.state.musicMute || !this.followMe || !this.engine.ctx) return;
+    const level = Math.max(this.state.shoutLevel, this.state.worshipLevel);
+    if (level < 2) return;
+    const steps = this.steps();
+    const next = steps[this.state.stepIndex % Math.max(1, steps.length)];
+    const deg = this.nextDegree(next?.c);
+    let walkId = '';
+    if (this.state.shoutLevel >= 4) walkId = 'ghost-shout';
+    else if (this.state.shoutLevel >= 3 && deg === 'V') walkId = 'chrom-to-5';
+    else if (level >= 2 && deg === 'IV') walkId = 'chrom-to-4';
+    else if (this.state.worshipLevel >= 3) walkId = 'octave-pops';
+    if (!walkId) return;
+    const midi = this.followMe.bassWalk(walkId, keyName(this.state.key));
+    if (!midi.length) return;
+    const sr = this.engine.sampleRate || 48000;
+    midi.forEach((n, i) => {
+      const id = `pulpit.walk.${walkId}.${n}`;
+      if (!this.engine.has(id)) this.engine.register(id, bassTone(sr, n, 0.28, 0.8));
+      this.engine.trigger({ at: this.engine.now + 0.12 * (i + 1), id, vel: 0.55 + level * 0.08, key: `pulpit-walk-${i}` });
+    });
+  }
+
+  private maybeOrganCue(ch: Chord, step: Step) {
+    if (this.state.musicMute || !this.followMe) return;
+    const lane = this.state.shoutLevel > 0 ? 'shout' : this.state.worshipLevel > 0 ? 'worship' : 'none';
+    const level = lane === 'shout' ? this.state.shoutLevel : lane === 'worship' ? this.state.worshipLevel : 0;
+    if (lane === 'none' || level < 2) return;
+    const cues = this.followMe.organRunsForLevel(lane === 'worship' ? 'worship' : 'shout', level);
+    if (!cues.length && !step.run) return;
+    const cue = cues.length ? cues[this.state.stepIndex % cues.length] : null;
+    if (!cue && !step.run) return;
+    const every = this.lastIntensityCue?.organRunEveryBars;
+    if (every && this.state.stepIndex % Math.max(1, every) !== 0 && !step.run) return;
+    if (cue?.id === 'talk-stab') {
+      const id = this.chordSample(ch, true, step);
+      this.engine.trigger({ at: 0, id, vel: 0.85, choke: 'pulpit-talk', key: 'pulpit-talk' });
+      return;
+    }
+    const root = 48 + ((ch.root) % 12);
+    const rate = Math.pow(2, (root - 60) / 12);
+    const id = cue?.id === 'gliss-up' ? 'pulpit.run.up' : cue?.id === 'mixo-down' ? 'pulpit.run.down' : 'pulpit.run.slide';
+    this.engine.trigger({ at: 0, id, vel: 0.7, rate, choke: 'pulpit-run', key: 'pulpit-run' });
+  }
+
+  playHook(roleOrToken: string) {
+    this.ensureSamples();
+    const hooks = this.followMe?.hookChordDetails(keyName(this.state.key)) || [];
+    const hit = hooks.find((h) => h.role === roleOrToken || h.token === roleOrToken);
+    if (hit) {
+      this.fireStep({ c: hit.token, notesMidi: hit.notesMidi, bassMidi: hit.bassMidi, cue: hit.symbol, hit: true }, true);
+      return;
+    }
+    this.triggerToken(roleOrToken, { hit: true });
+  }
+
+  applyHousePreset(keyNamePreset: string) {
+    const preset = HOUSE_PRESETS.find((p) => p.key === keyNamePreset);
+    if (!preset) return;
+    const k = parseKey(preset.key);
+    if (k) this.setKey(k, 'immediate');
+    this.setBpm(preset.bpm);
   }
 
   /** Trigger a chord token from Voice Follow / external (does not advance Easy Play index unless asked). */
@@ -304,7 +412,8 @@ export class PulpitPlayer {
   setKey(k: Key, quantize: 'immediate' | 'beat' | 'bar' = 'beat') {
     if (quantize === 'immediate' || !this.state.playing) {
       this.state.key = k; this.state.pendingKey = null;
-      try { this.followMe?.setKey(keyName(k).replace(/m$/, '')); } catch {}
+      try { this.followMe?.setKey(keyName(k), k.mode); } catch {}
+      this.onKey?.(keyName(k));
       this.save(); this.emit('Key ' + keyName(k)); return;
     }
     this.state.pendingKey = k; this.emit('Key → ' + keyName(k) + ' (next ' + quantize + ')');
@@ -323,7 +432,8 @@ export class PulpitPlayer {
   applyPendingKeyIfDue(_force: boolean) {
     if (!this.state.pendingKey) return;
     this.state.key = this.state.pendingKey; this.state.pendingKey = null;
-    try { this.followMe?.setKey(keyName(this.state.key).replace(/m$/, '')); } catch {}
+    try { this.followMe?.setKey(keyName(this.state.key), this.state.key.mode); } catch {}
+    this.onKey?.(keyName(this.state.key));
     this.save();
     this.emit('Key ' + keyName(this.state.key));
   }
@@ -389,4 +499,4 @@ export class PulpitPlayer {
   allKeys() { return KEY_NAMES; }
 }
 
-export { keyName, parseKey, shiftKey, KEY_NAMES };
+export { keyName, parseKey, shiftKey, KEY_NAMES, HOUSE_PRESETS };

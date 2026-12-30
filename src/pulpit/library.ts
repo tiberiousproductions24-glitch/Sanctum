@@ -1,4 +1,4 @@
-// Sanctum Pulpit content library, stored as data. All original: progressions are generic gospel harmony
+// Follow Me content library, stored as data. All original: progressions are generic gospel harmony
 // (not copyrightable), and the song cue words are PUBLIC-DOMAIN hymn texts or generic call-and-response.
 // Chords are key-relative (Roman numerals or Nashville numbers; see theory.ts) and transpose to any key.
 // No imports, so node tests can load this file directly.
@@ -6,7 +6,15 @@
 export type Mode = 'major' | 'minor';
 export type FeelId = 'whoop' | 'tuneup' | 'ballad' | 'worship' | 'praise' | 'shout' | 'fastshout';
 export interface Feel { id: FeelId; name: string; bpm: number; beatsPerBar: number; swing: number; hint: string }
-export interface Step { c: string; hit?: boolean; cue?: string; beats?: number; run?: boolean }
+export interface Step { c: string; hit?: boolean; cue?: string; beats?: number; run?: boolean; notesMidi?: number[]; bassMidi?: number; intensityCue?: string }
+
+/** House keys and tempos for Sunday service. */
+export const HOUSE_PRESETS = [
+  { key: 'Ab', bpm: 72, label: 'Ab · 72' },
+  { key: 'Bb', bpm: 76, label: 'Bb · 76' },
+  { key: 'Eb', bpm: 80, label: 'Eb · 80' },
+  { key: 'F', bpm: 84, label: 'F · 84' },
+] as const;
 export interface Progression { id: string; name: string; mode: Mode; feel: FeelId; key: string; steps: Step[]; desc: string; tags: string[] }
 export interface SongSection { name: string; steps: Step[] }
 export interface Song { id: string; title: string; credit: string; key: string; mode: Mode; feel: FeelId; sections: SongSection[] }

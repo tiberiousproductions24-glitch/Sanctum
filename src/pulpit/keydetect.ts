@@ -1,4 +1,4 @@
-// Sanctum Pulpit: key detection. The pure DSP here (FFT, chroma, YIN-style pitch, Krumhansl-Schmuckler)
+// Follow Me: key detection. The pure DSP here (FFT, chroma, YIN-style pitch, Krumhansl-Schmuckler)
 // has no imports and also runs under node for tests. MicKeyDetector is the browser wrapper
 // (getUserMedia → AnalyserNode).
 

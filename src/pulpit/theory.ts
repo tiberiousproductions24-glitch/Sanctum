@@ -1,4 +1,4 @@
-// Sanctum Pulpit: music theory core. Pure TypeScript with no imports, so it runs in the browser and under
+// Follow Me: music theory core. Pure TypeScript with no imports, so it runs in the browser and under
 // `node` (type stripping) for unit tests. Key-relative progressions (Roman numerals or Nashville numbers) are
 // transposed to any key.
 

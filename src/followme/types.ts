@@ -88,6 +88,16 @@ export interface ChartStep {
   intensityCue?: string;
 }
 
+export interface HookChord {
+  role: string;
+  token: string;
+  symbol: string;
+  notesMidi: number[];
+  bassMidi: number;
+  root?: number;
+  bass?: number;
+}
+
 export interface ChartProgression {
   id: string;
   name: string;
@@ -134,7 +144,7 @@ export interface PulpitChartsFile {
     worshipLevel?: Record<string, IntensityWiringRow>;
   };
   progressions?: ChartProgression[];
-  hookChords?: { byKey?: Record<string, Array<{ role: string; token: string; symbol: string; notesMidi: number[]; bassMidi: number }>> };
+  hookChords?: { byKey?: Record<string, HookChord[]> };
   bassWalks?: { walks?: Array<{ id: string; exampleMidi?: Record<string, number[]> }> };
   organRunCues?: Array<{ id: string; minLevel: number; lane: string; description: string }>;
 }
