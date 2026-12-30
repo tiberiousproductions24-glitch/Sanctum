@@ -142,6 +142,9 @@ export class PulpitPlayer {
   attachFollowMe(engine: FollowMeEngine | null) {
     this.followMe = engine;
     if (engine) {
+      if (!this.state.followMePatternId && engine.listClassicProgressions().some((p) => p.id === this.state.progressionId)) {
+        engine.setChartLibrary('classic');
+      }
       if (!this.state.followMePatternId && !engine.chartProgression(this.state.progressionId)) {
         const first = engine.firstProgressionId() || 'whoop-14';
         if (first) {

@@ -75,7 +75,7 @@ export const LIVE_BASS: SoundBank = {
   group: 'service',
 };
 
-/** Gospel-first default map. Bank H holds two of the nine shipped soundbanks (Drill Pulpit + Stage FX Modern). */
+/** Gospel-first default map. Bank H holds two of the nine shipped soundbanks (Drill Sanctuary + Stage FX Modern). */
 export const DEFAULT_PAD_BANKS = [
   'live.organ',
   'live.bass',
@@ -95,7 +95,7 @@ export const BANK_MAP_DOC = [
   { bank: 'E', banks: ['Shout Kit'], note: 'Real recorded kick and snare plus shout percussion' },
   { bank: 'F', banks: ['Amapiano Praise'], note: 'Praise drums and log drums' },
   { bank: 'G', banks: ['Trap Sanctuary'], note: 'Modern kit' },
-  { bank: 'H', banks: ['Drill Pulpit', 'Stage FX Modern'], note: 'One pad bank holds two shipped soundbanks (pads 1–8 drill, 9–16 FX)' },
+  { bank: 'H', banks: ['Drill Sanctuary', 'Stage FX Modern'], note: 'One pad bank holds two shipped soundbanks (pads 1–8 drill, 9–16 FX)' },
 ];
 
 function drumFile(id: string, name: string, short: string, stem: string): SoundDef {

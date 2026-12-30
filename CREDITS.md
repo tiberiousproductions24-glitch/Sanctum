@@ -7,7 +7,7 @@ by Tiberious Productions / Lawrence Davis Sr. No third-party sample packs. No co
 backing-track audio is included.
 
 ### Modern banks (v0.3.1)
-**Trap Sanctuary, Drill Pulpit, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern**: 80 pads,
+**Trap Sanctuary, Drill Sanctuary, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern**: 80 pads,
 **synthesized by Tiberious Productions / Sanctum** with `content/church-banks/_build/synth_modern.py`
 (numpy/scipy, 48 kHz). They contain no samples, no recorded voices (the "choir" is formant synthesis),
 and no audio downloaded or ripped from YouTube or anywhere else. CC0 audio: none used.

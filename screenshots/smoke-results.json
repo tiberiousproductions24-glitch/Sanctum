@@ -1,5 +1,5 @@
 {
-  "at": "Thu Nov 05 2026 09:10:42 GMT-0800 (Pacific Standard Time)",
+  "at": "Wed Dec 30 2026 11:58:27 GMT+0000 (Coordinated Universal Time)",
   "results": [
     {
       "name": "locked: only the lock screen mounts (no pads, no app/engine)",
@@ -39,7 +39,7 @@
     {
       "name": "audio engine starts (render thread running)",
       "pass": true,
-      "info": "{\"mode\":\"worklet\",\"sr\":48000,\"state\":\"running\",\"t\":0.256,\"frame\":8704,\"lat\":{\"base\":0.010666666666666666,\"output\":0.032,\"sampleRate\":48000,\"hint\":\"interactive\",\"mode\":\"worklet\",\"state\":\"running\"}}"
+      "info": "{\"mode\":\"worklet\",\"sr\":44100,\"state\":\"running\",\"t\":0.4121541950113379,\"frame\":17280,\"lat\":{\"base\":0.01,\"output\":0.032,\"sampleRate\":44100,\"hint\":\"interactive\",\"mode\":\"worklet\",\"state\":\"running\"}}"
     },
     {
       "name": "AudioWorklet engine active",
@@ -47,54 +47,54 @@
       "info": "worklet"
     },
     {
-      "name": "church manifest banks loaded into C–F",
+      "name": "service banks loaded (live organ/bass, shout kit, gospel-first A–H)",
       "pass": true,
-      "info": "{\"sources\":[\"foundation\",\"stagefx\",\"ext.shout-guitar\",\"ext.shout-organ\",\"ext.shout-bass\",\"ext.shout-percussion\",\"ext.trap-sanctuary\",\"ext.drill-pulpit\"],\"load\":{\"ext.shout-guitar\":\"ready\",\"ext.shout-organ\":\"ready\",\"ext.shout-bass\":\"ready\",\"ext.shout-percussion\":\"ready\",\"ext.trap-sanctuary\":\"ready\",\"ext.drill-pulpit\":\"ready\"},\"samples\":130}"
+      "info": "{\"sources\":[\"live.organ\",\"live.bass\",\"ext.shout-guitar\",\"ext.neo-soul-sunday\",\"shout.kit\",\"ext.amapiano-praise\",\"ext.trap-sanctuary\",\"combo.drill-fx\"],\"load\":{\"ext.shout-guitar\":\"ready\",\"ext.neo-soul-sunday\":\"ready\",\"shout.kit\":\"ready\",\"ext.amapiano-praise\":\"ready\",\"ext.trap-sanctuary\":\"ready\",\"combo.drill-fx\":\"ready\"},\"samples\":130}"
     },
     {
       "name": "modern banks: 5 banks × 16 pads present (group=modern)",
       "pass": true,
-      "info": "Trap Sanctuary:16, Drill Pulpit:16, Amapiano Praise:16, Neo-Soul Sunday:16, Stage FX Modern:16"
+      "info": "Trap Sanctuary:16, Drill Sanctuary:16, Amapiano Praise:16, Neo-Soul Sunday:16, Stage FX Modern:16"
     },
     {
       "name": "modern banks: all 80 sounds decode + register (none silent, none > -0.9 dBFS)",
       "pass": true,
-      "info": "[[\"Trap Sanctuary\",\"ready\",16,0,0],[\"Drill Pulpit\",\"ready\",16,0,0],[\"Amapiano Praise\",\"ready\",16,0,0],[\"Neo-Soul Sunday\",\"ready\",16,0,0],[\"Stage FX Modern\",\"ready\",16,0,0]]"
+      "info": "[[\"Trap Sanctuary\",\"ready\",16,0,0],[\"Drill Sanctuary\",\"ready\",16,0,0],[\"Amapiano Praise\",\"ready\",16,0,0],[\"Neo-Soul Sunday\",\"ready\",16,0,0],[\"Stage FX Modern\",\"ready\",16,0,0]]"
     },
     {
       "name": "modern banks: tempo-synced loops carry BPM and decode to exact loop length",
       "pass": true,
-      "info": "[[\"Trap Sanctuary\",3,0],[\"Drill Pulpit\",4,0],[\"Amapiano Praise\",3,0],[\"Neo-Soul Sunday\",4,0],[\"Stage FX Modern\",0,0]]"
+      "info": "[[\"Trap Sanctuary\",3,0],[\"Drill Sanctuary\",4,0],[\"Amapiano Praise\",3,0],[\"Neo-Soul Sunday\",4,0],[\"Stage FX Modern\",0,0]]"
     },
     {
-      "name": "first run puts Trap Sanctuary in G and Drill Pulpit in H",
+      "name": "first run puts Trap Sanctuary in G and Drill+FX combo in H",
       "pass": true,
-      "info": "[\"ext.trap-sanctuary\",\"ext.drill-pulpit\"]"
+      "info": "[\"ext.trap-sanctuary\",\"combo.drill-fx\"]"
     },
     {
       "name": "modern banks: pad 1 of each bank plays (render-thread voices/peak)",
       "pass": true,
-      "info": "[[\"Kick Punch\",1,0.362],[\"Drill Kick\",2,0.748],[\"Piano Kick\",3,0.912],[\"Brush Kick\",4,0.997],[\"Impact Boom\",4,0.893]]"
+      "info": "[[\"Kick Punch\",1,0.348],[\"Drill Kick\",2,0.669],[\"Piano Kick\",3,0.702],[\"Brush Kick\",4,0.65],[\"Impact Boom\",4,0.712]]"
     },
     {
       "name": "touch Trap Sanctuary pad 9 (808 F Dist) plays",
       "pass": true,
-      "info": "{\"name\":\"808 F Dist\",\"voices\":2,\"peak\":0.42306075119140835}"
+      "info": "{\"name\":\"808 F Dist\",\"voices\":2,\"peak\":0.5903278634250164}"
     },
     {
       "name": "pad tap produces audio (worklet voices/peak)",
       "pass": true,
-      "info": "{\"voices\":3,\"late\":0,\"peak\":0.42136700533178956,\"frame\":127488,\"queued\":0}"
+      "info": "{\"voices\":3,\"late\":0,\"peak\":0.7371142123193319,\"frame\":119680,\"queued\":0}"
     },
     {
       "name": "multi-touch (2 pads) triggers",
       "pass": true,
-      "info": "voices=4"
+      "info": "voices=5"
     },
     {
       "name": "sequencer plays pattern",
       "pass": true,
-      "info": "{\"playing\":true,\"tick\":2141.2693333333336,\"voices\":5,\"late\":0,\"events\":14}"
+      "info": "{\"playing\":true,\"tick\":2116.27537414966,\"voices\":13,\"late\":0,\"events\":14}"
     },
     {
       "name": "no late (unscheduled) events",
@@ -104,7 +104,7 @@
     {
       "name": "note repeat + record → quantized events",
       "pass": true,
-      "info": "{\"n\":6,\"onGrid\":true}"
+      "info": "{\"n\":5,\"onGrid\":true}"
     },
     {
       "name": "swing warp/unwarp",
@@ -114,45 +114,48 @@
     {
       "name": "loop pad launches on next bar, tempo-synced rate",
       "pass": true,
-      "info": "{\"at\":5.804695652173914,\"now\":5.664,\"startRel\":8.881784197001252e-16,\"rate\":0.6969718750000001,\"bpm\":92,\"soundBpm\":132}"
+      "info": "{\"at\":5.931099280291827,\"now\":5.7004988662131515,\"startRel\":0,\"rate\":0.6969712773998489,\"bpm\":92,\"soundBpm\":132}"
     },
     {
       "name": "Timing Lab tap test measures input offset and sets recording correction",
       "pass": true,
-      "info": "{\"off\":25.815666666664683,\"jit\":0.6992372550547997,\"comp\":25.8}"
+      "info": "{\"off\":29.788376417235085,\"jit\":0.043110838189639136,\"comp\":29.8}"
     },
     {
       "name": "autosave restores project on reload",
       "pass": true,
-      "info": "{\"bpm\":101.5,\"theme\":\"warm\",\"swing\":61,\"events\":20,\"restored\":true,\"theme2\":\"warm\"}"
+      "info": "{\"bpm\":101.5,\"theme\":\"warm\",\"swing\":61,\"events\":19,\"restored\":true,\"theme2\":\"warm\"}"
     },
     {
       "name": "Link: bridge connected, peer visible, tempo follows peer (97)",
       "pass": true,
-      "info": "{\"connected\":true,\"peers\":1,\"bpm\":96.999953,\"backend\":\"relay\",\"appBpm\":97,\"clockBpm\":96.999953,\"offsetMs\":-3.49236527014178,\"rtt\":76.60000002384186,\"chip\":\"LINK1\"}"
+      "skip": true,
+      "info": "Native Link relay is not built in this environment. Verify Link on a machine with bridge/native/sanctum-link-relay."
     },
     {
       "name": "Link: phase error < 5 ms",
       "pass": true,
-      "info": "offset=-3.49 ms"
+      "skip": true,
+      "info": "Native Link relay is not built in this environment."
     },
     {
       "name": "Link: app tempo change propagates to the other peer",
       "pass": true,
-      "info": "[peer] t=1793898620658 peers=1 bpm=111.00 beat=58.181 phase=2.181"
+      "skip": true,
+      "info": "Native Link relay is not built in this environment."
     },
     {
-      "name": "Pulpit screen opens",
+      "name": "Follow Me screen opens",
       "pass": true,
       "info": ""
     },
     {
       "name": "Easy Play advances chords and produces audio",
       "pass": true,
-      "info": "{\"before\":{\"idx\":0,\"chord\":null,\"peak\":0,\"voices\":0},\"afterEasy\":{\"idx\":1,\"chord\":\"Ab9\",\"peak\":0.4985175921958311,\"voices\":2,\"playing\":true}}"
+      "info": "{\"before\":{\"idx\":0,\"chord\":null,\"peak\":0,\"voices\":0},\"afterEasy\":{\"idx\":1,\"chord\":\"Ab9\",\"peak\":0.6013106071777061,\"voices\":2,\"playing\":true}}"
     },
     {
-      "name": "Pulpit key change lands on beat",
+      "name": "Follow Me key change lands on beat",
       "pass": true,
       "info": "{\"key\":0,\"pending\":null}"
     },
@@ -162,24 +165,49 @@
       "info": "{\"shout\":3,\"worship\":{\"s\":0,\"w\":2}}"
     },
     {
-      "name": "Pulpit mute works",
+      "name": "Follow Me mute works",
       "pass": true,
       "info": "{\"d\":true,\"m\":true}"
     },
     {
-      "name": "Stage Mode lock blocks leaving Pulpit",
+      "name": "Stage Mode lock blocks leaving Follow Me",
       "pass": true,
       "info": "stage lock held screen open"
     },
     {
-      "name": "Pulpit autosaves custom progression",
+      "name": "Follow Me autosaves custom progression",
       "pass": true,
       "info": "[{\"c\":\"I\"},{\"c\":\"IV\"},{\"c\":\"V7\"},{\"c\":\"I\"}]"
     },
     {
-      "name": "Pulpit Modern band: 808 + trap groove plays",
+      "name": "Follow Me Modern band: 808 + trap groove plays",
       "pass": true,
       "info": "{\"band\":\"modern\",\"feel\":\"modern:120:0.50\",\"playing\":true,\"voices\":2,\"btn\":true}"
+    },
+    {
+      "name": "Menu lists Shout Band",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "Shout Band opens and decodes every recorded sample",
+      "pass": true,
+      "info": "{\"open\":true,\"loaded\":true,\"err\":null,\"keys\":12}"
+    },
+    {
+      "name": "Shout Band plays the live band (voices + chord display)",
+      "pass": true,
+      "info": "{\"playing\":true,\"chord\":\"Bb6/9\",\"sec\":\"intro\",\"voices\":11,\"peak\":0.2692218709272967,\"late\":0,\"label\":\"Bb6/9\"}"
+    },
+    {
+      "name": "Shout Band key change (E) + queued section land live",
+      "pass": true,
+      "info": "{\"chord\":\"A9\",\"sec\":\"peak\",\"key\":\"E\",\"chart\":\"| A9 | A9 A#°7 | B9sus B9 | A#°7 E6/9/G# |\"}"
+    },
+    {
+      "name": "Shout Band closes and stops",
+      "pass": true,
+      "info": ""
     },
     {
       "name": "Menu lists Chords",
@@ -199,7 +227,7 @@
     {
       "name": "a11y: 16 named pads + labelled step checkboxes + live announcements",
       "pass": true,
-      "info": "pads=16 steps=528 live=Playing e.g. \"Pad 13, Crash, bank A\""
+      "info": "pads=16 steps=528 live=Playing e.g. \"Pad 13, Gliss up, bank A\""
     },
     {
       "name": "no console errors",

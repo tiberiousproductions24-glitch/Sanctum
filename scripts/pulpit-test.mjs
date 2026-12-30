@@ -1,4 +1,4 @@
-// Unit tests for Sanctum Pulpit: progression transposer + key detector (synthetic audio of known keys).
+// Unit tests for Follow Me: progression transposer + key detector (synthetic audio of known keys).
 //   node scripts/pulpit-test.mjs        (Node ≥ 23.6 runs the .ts modules directly via type stripping)
 import { chordIn, transpose, parseKey, keyName, shiftKey, voice, mod12 } from '../src/pulpit/theory.ts';
 import { analyseSignal, KEY_LABELS } from '../src/pulpit/keydetect.ts';
@@ -90,7 +90,7 @@ const results = [
   run('monophonic line, white noise SNR 15 dB', hum, 15),
 ];
 
-console.log('Sanctum Pulpit tests');
+console.log('Follow Me tests');
 console.log('Transposer:', transposerSummary); out.forEach((l) => console.log('  ' + l));
 for (const r of results) console.log(`Key detect — ${r.label}: ${r.exact}/${r.total} exact (${r.pct}%), ${r.related} more within relative/4th/5th${r.misses.length ? '  misses: ' + r.misses.join(', ') : ''}`);
 

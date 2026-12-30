@@ -135,8 +135,7 @@ export class Sheets {
       list.append(h('h3', {}, 'Church shout banks'));
       for (const b of church) list.append(extItem(b));
       if (ext.length) list.append(h('p', { class: 'note' }, 'Loop pads start on the next bar and follow the project tempo (playbackRate = project BPM / loop BPM); pads in the same choke group cut each other at the bar line.'));
-      list.append(h('h3', {}, 'Coming soon'));
-      for (const b of a.comingSoon) list.append(h('div', { class: 'bankitem soon', 'aria-disabled': 'true' }, h('b', {}, b.name), h('span', {}, b.description), h('span', { class: 'badge' }, 'COMING SOON')));
+      // Public build: placeholder banks with no shipped content stay hidden.
       list.append(h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => this.credits() }, 'Credits & licenses')));
     };
     render();
@@ -150,7 +149,7 @@ export class Sheets {
   credits() {
     const a = this.app;
     const body = h('div', { class: 'credits' },
-      h('p', { class: 'note' }, 'Bundled-bank policy (soundbanks.md): only owned, CC0, or cleared content. No Splice / Loopmasters content ships in Sanctum. Freesound was not used tonight (downloads need an API key/account), so both starter banks are synthesized in-app. The v0.3.1 modern banks (Trap Sanctuary, Drill Pulpit, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern) are synthesized by Tiberious Productions / Sanctum — no samples, no recorded voices.'));
+      h('p', { class: 'note' }, 'Bundled-bank policy (soundbanks.md): only owned, CC0, or cleared content. No Splice / Loopmasters content ships in Sanctum. Freesound was not used tonight (downloads need an API key/account), so both starter banks are synthesized in-app. The v0.3.1 modern banks (Trap Sanctuary, Drill Sanctuary, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern) are synthesized by Tiberious Productions / Sanctum — no samples, no recorded voices.'));
     for (const b of a.banks) {
       body.append(h('h3', {}, b.name));
       body.append(h('ul', { class: 'list' }, b.sounds.filter(Boolean).map((s) => h('li', {}, h('b', {}, s!.name), ` — ${s!.credit.author}. License: ${s!.credit.license}.`,

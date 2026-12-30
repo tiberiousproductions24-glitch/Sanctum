@@ -128,12 +128,24 @@ export class PulpitUI {
 
     const fmPatterns = this.player.followMe?.listShoutPatterns() || [];
     const chartProgs = this.player.followMe?.listChartProgressions() || [];
+    const classicProgs = this.player.followMe?.listClassicProgressions() || [];
     const libOptions = chartProgs.length
       ? chartProgs.map((p) => h('option', { value: p.id, selected: !s.followMePatternId && p.id === s.progressionId }, p.checkByEar && !/check by ear/i.test(p.name) ? p.name + ' — check by ear' : p.name))
       : PROGRESSIONS.map((p) => h('option', { value: p.id, selected: !s.followMePatternId && p.id === s.progressionId }, p.name));
     const prog = h('div', { class: 'pulpit-prog' },
       h('label', {}, FOLLOW_ME_NAME + ' · charts'),
       ...(this.player.followMe?.sourceLabel() ? [h('p', { class: 'note fm-source' }, this.player.followMe.sourceLabel())] : []),
+      h('select', { class: 'chart-lib', 'aria-label': 'Chart library',
+        onchange: (e: Event) => {
+          const lib = (e.target as HTMLSelectElement).value === 'classic' ? 'classic' : 'primary';
+          this.player.followMe?.setChartLibrary(lib);
+          const first = this.player.followMe?.firstProgressionId();
+          if (first) this.player.setProgression(first);
+          this.mount();
+        } },
+        h('option', { value: 'primary', selected: this.player.followMe?.chartLibrary !== 'classic' }, 'Follow Me charts'),
+        ...(classicProgs.length ? [h('option', { value: 'classic', selected: this.player.followMe?.chartLibrary === 'classic' }, 'Classic shout reference')] : []),
+      ),
       h('select', { class: 'prog-sel', 'aria-label': FOLLOW_ME_NAME + ' progression',
         onchange: (e: Event) => { this.player.setProgression((e.target as HTMLSelectElement).value); this.refresh(); } },
         ...libOptions),

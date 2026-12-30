@@ -27,9 +27,10 @@ export async function loadFollowMe(): Promise<FollowMeEngine> {
   if (cachedEngine) return cachedEngine;
   if (loadPromise) return loadPromise;
   loadPromise = (async () => {
-    const [shout, charts] = await Promise.all([
+    const [shout, charts, classic] = await Promise.all([
       fetchJson<ShoutChordMap>(SHOUT_URL),
       fetchJson<PulpitChartsFile>(CHARTS_URL),
+      fetchJson<PulpitChartsFile>(REFERENCE_CHARTS_URL),
     ]);
     if (!shout) throw new Error('Follow Me: shout map missing at ' + SHOUT_URL);
     if (!charts) throw new Error('Follow Me: charts missing at ' + CHARTS_URL);
@@ -37,7 +38,7 @@ export async function loadFollowMe(): Promise<FollowMeEngine> {
     const cErr = assertChartsShape(charts);
     if (sErr.length) throw new Error('Follow Me: shout map invalid: ' + sErr.join('; '));
     if (cErr.length) throw new Error('Follow Me: charts invalid: ' + cErr.join('; '));
-    cachedEngine = new FollowMeEngine(shout, charts);
+    cachedEngine = new FollowMeEngine(shout, charts, classic);
     return cachedEngine;
   })();
   try {

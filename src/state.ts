@@ -67,6 +67,18 @@ export function defaultProject(): Project {
   };
 }
 
+/** Saved sessions from before v0.4.0 still name the drill bank Drill Pulpit. */
+export function migrateLegacyBankIds(project: Project) {
+  const rewrite = (id: string | null) => {
+    if (!id) return id;
+    if (id === 'ext.drill-pulpit' || id === 'drill-pulpit') return 'ext.drill-sanctuary';
+    if (id.startsWith('ext.drill-pulpit.')) return 'ext.drill-sanctuary.' + id.slice('ext.drill-pulpit.'.length);
+    return id;
+  };
+  if (Array.isArray(project.bankSources)) project.bankSources = project.bankSources.map((id) => rewrite(id));
+  if (Array.isArray(project.pads)) for (const pad of project.pads) pad.sound = rewrite(pad.sound);
+}
+
 const KEY = 'sanctum.project.v1';
 const SNAP_KEY = 'sanctum.snapshots.v1';
 
@@ -84,6 +96,7 @@ export function loadProject(): { project: Project; restored: boolean } {
       if (!project.settings.velocityPreset) project.settings.velocityPreset = 'hard';
       if (project.settings.padSkin !== 'acrylic' && project.settings.padSkin !== 'hardware') project.settings.padSkin = 'acrylic';
       if (!Array.isArray(project.patterns) || project.patterns.length === 0) project.patterns = d.patterns;
+      migrateLegacyBankIds(project);
       return { project, restored: true };
     }
   } catch (e) { console.warn('autosave restore failed', e); }

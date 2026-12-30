@@ -156,10 +156,10 @@ export class App {
     const kit = buildShoutKit(perc);
     this.banks.push(kit);
     for (const s of kit.sounds) if (s) this.sounds.set(s.id, s);
-    const drill = ext.find((b) => b.id === 'ext.drill-pulpit');
+    const drill = ext.find((b) => b.id === 'ext.drill-sanctuary' || b.id === 'ext.drill-pulpit');
     const fx = ext.find((b) => b.id === 'ext.stage-fx-modern');
     if (drill && fx) {
-      const combo = combineBanks(drill, fx, 'combo.drill-fx', 'Drill Pulpit + Stage FX');
+      const combo = combineBanks(drill, fx, 'combo.drill-fx', 'Drill Sanctuary + Stage FX');
       this.banks.push(combo);
       for (const s of combo.sounds) if (s) this.sounds.set(s.id, s);
     }
@@ -173,7 +173,11 @@ export class App {
     this.emit('banks');
   }
 
-  bank(id: string | null) { return id ? this.banks.find((b) => b.id === id) : undefined; }
+  bank(id: string | null) {
+    if (!id) return undefined;
+    const resolved = id === 'ext.drill-pulpit' || id === 'drill-pulpit' ? 'ext.drill-sanctuary' : id;
+    return this.banks.find((b) => b.id === resolved);
+  }
 
   assignBank(slot: number, bankId: string, load = true) {
     const b = this.bank(bankId); if (!b || b.status === 'coming-soon') return;
@@ -207,6 +211,7 @@ export class App {
 
   async ensureBankLoaded(bankId: string) {
     const b = this.bank(bankId); if (!b || b.status !== 'external' || !this.engine.ctx) return;
+    bankId = b.id;
     if (this.bankLoad.get(bankId)) return;
     this.bankLoad.set(bankId, 'loading'); this.emit('banks');
     let fails = 0;
@@ -230,6 +235,9 @@ export class App {
     if (!ch && s.fallbackFile) ch = await tryUrl(s.fallbackFile);
     if (!ch) throw new Error('no audio');
     if (expected && s.kind === 'loop') ch = ch.map((c) => { const o = new Float32Array(expected); o.set(c.subarray(0, expected)); return o; }); // exact loop length
+    // Browser decode can overshoot the shipped master. Keep playback under -0.9 dBFS without replacing the audio.
+    let peak = 0; for (const c of ch) for (let i = 0; i < c.length; i++) peak = Math.max(peak, Math.abs(c[i]));
+    if (peak > 0.89) { const g = 0.89 / peak; ch = ch.map((c) => { const o = new Float32Array(c.length); for (let i = 0; i < c.length; i++) o[i] = c[i] * g; return o; }); }
     this.engine.register(s.id, ch, sr);
   }
 

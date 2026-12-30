@@ -31,13 +31,17 @@ export function normalizeKeyName(key: string, preferMinor = false): string {
 export class FollowMeEngine {
   shout: ShoutChordMap;
   charts: PulpitChartsFile;
+  classicCharts: PulpitChartsFile | null;
+  chartLibrary: 'primary' | 'classic';
   patternId: string | null;
   progressionId: string | null;
   keyName: string;
 
-  constructor(shout: ShoutChordMap, charts: PulpitChartsFile) {
+  constructor(shout: ShoutChordMap, charts: PulpitChartsFile, classicCharts: PulpitChartsFile | null = null) {
     this.shout = shout;
     this.charts = charts;
+    this.classicCharts = classicCharts;
+    this.chartLibrary = 'primary';
     this.patternId = null;
     this.progressionId = charts.progressions?.[0]?.id || null;
     this.keyName = normalizeKeyName(charts.progressions?.[0]?.defaultKey || 'Ab');
@@ -45,15 +49,27 @@ export class FollowMeEngine {
 
   featureName() { return this.charts.feature || FOLLOW_ME_NAME; }
   featureSubtitle() { return this.charts.featureSubtitle || FOLLOW_ME_SUBTITLE; }
-  sourceLabel() { return this.charts.sourceLabel || ''; }
-  firstProgressionId(): string | null { return this.charts.progressions?.[0]?.id || null; }
+  sourceLabel() {
+    if (this.chartLibrary === 'classic') return this.classicCharts?.sourceLabel || 'Classic shout reference transcription';
+    return this.charts.sourceLabel || 'Follow Me 12-key charts';
+  }
+  firstProgressionId(): string | null { return this.activeCharts().progressions?.[0]?.id || null; }
+  activeCharts(): PulpitChartsFile { return this.chartLibrary === 'classic' && this.classicCharts ? this.classicCharts : this.charts; }
+  setChartLibrary(lib: 'primary' | 'classic') {
+    if (lib === 'classic' && !this.classicCharts) return this.chartLibrary;
+    this.chartLibrary = lib;
+    const first = this.firstProgressionId();
+    if (first) this.setChartProgression(first);
+    return this.chartLibrary;
+  }
+  listClassicProgressions(): ChartProgression[] { return this.classicCharts?.progressions?.slice() || []; }
 
   listShoutPatterns(): FollowMePattern[] {
     return this.shout.patterns.slice();
   }
 
   listChartProgressions(): ChartProgression[] {
-    return this.charts.progressions?.slice() || [];
+    return this.activeCharts().progressions?.slice() || [];
   }
 
   listKeys(mode: 'major' | 'minor' = 'major'): string[] {
@@ -68,7 +84,9 @@ export class FollowMeEngine {
   }
 
   chartProgression(id: string) {
-    return this.charts.progressions?.find((p) => p.id === id);
+    return this.activeCharts().progressions?.find((p) => p.id === id)
+      || this.charts.progressions?.find((p) => p.id === id)
+      || this.classicCharts?.progressions?.find((p) => p.id === id);
   }
 
   setShoutPattern(id: string) {

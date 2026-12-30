@@ -58,6 +58,7 @@ export class ShoutBandUI {
     document.body.appendChild(root);
     this.root = root;
     this.els = { now, play, status, keys, secs, parts, chart };
+    this.els.chart.dataset.key = s.key;
     this.renderChart(); this.refresh();
   }
 
@@ -73,6 +74,7 @@ export class ShoutBandUI {
   refresh() {
     if (!this.root) return;
     const s = this.band.state; const e = this.els;
+    if (e.chart && e.chart.dataset.key !== s.key) { e.chart.dataset.key = s.key; this.renderChart(); }
     (e.play as HTMLButtonElement).textContent = s.playing ? 'STOP' : 'PLAY';
     e.play.classList.toggle('on', s.playing);
     e.status.textContent = s.error ? 'Error: ' + s.error : s.loading ? 'Loading live band ' + Math.round(s.progress * 100) + '%' : s.loaded ? (s.queued ? 'Next: ' + (sectionById(s.queued)?.short ?? '') : 'Ready') : '';

@@ -190,7 +190,7 @@ Tap a pad to select it, then tap **PAD edit** (or open **Menu → Pad Editor**):
 
 Open **♫ Sounds** (or **Menu → Sounds**). Tap a soundbank to load it into the **current** bank letter. The panel also lists which bank is loaded in each letter.
 
-**Default setup (gospel first):** A = Follow Me Organ (live MIDI, all 12 keys), B = Follow Me Bass (live MIDI, all 12 keys), C = Shout Guitar, D = Neo-Soul Sunday, E = Shout Kit (real recorded kick and snare plus shout percussion), F = Amapiano Praise, G = Trap Sanctuary, H = Drill Pulpit on pads 1–8 and Stage FX Modern on pads 9–16. That places all nine shipped soundbanks on the eight pad banks; Bank H holds two. Foundation Kit and Stage FX & 808 stay available under **♫ Sounds**. Existing projects keep the banks you already assigned.
+**Default setup (gospel first):** A = Follow Me Organ (live MIDI, all 12 keys), B = Follow Me Bass (live MIDI, all 12 keys), C = Shout Guitar, D = Neo-Soul Sunday, E = Shout Kit (real recorded kick and snare plus shout percussion), F = Amapiano Praise, G = Trap Sanctuary, H = Drill Sanctuary on pads 1–8 and Stage FX Modern on pads 9–16. That places all nine shipped soundbanks on the eight pad banks; Bank H holds two. Foundation Kit and Stage FX & 808 stay available under **♫ Sounds**. Existing projects keep the banks you already assigned.
 
 ### 4a. Starter banks (built in)
 - **Sanctum Foundation Kit:** Kick Deep, Kick Tight, Snare, Snare Fat, Clap, Rimshot, Closed Hat, Pedal Hat, Open Hat, Tom Low/Mid/High, Crash, Ride, Tambourine, Shaker.
@@ -260,7 +260,7 @@ Each bank has one key and one tempo, so its loops all line up. Tap a loop (marke
 | 15 | Sanctuary Keys Fm 140 | LOOP (4 bars): dark electric piano with a synthesized "ooh" choir |
 | 16 | Riser 2 Bars 140 | A build that lasts exactly 2 bars. Tap it 2 bars before the drop |
 
-**Drill Pulpit** (G minor, 142 BPM). Gospel drill with sliding bass.
+**Drill Sanctuary** (G minor, 142 BPM). Gospel drill with sliding bass.
 
 | Pad | Sound | What it is |
 |---|---|---|
@@ -338,8 +338,8 @@ Tips: in each bank, the drum loop + bass loop + keys loop are built to be played
 
 The modern banks are 48 kHz files. Every one-shot is trimmed so the sound starts immediately, and everything peaks below −1 dB, so they're loud without clipping.
 
-### 4c. Coming soon
-These are listed in Sounds as **COMING SOON**. They can't be loaded yet:
+### 4c. Not in this build
+These banks have no shipped content yet, so the public Sounds list hides them:
 - **Sanctuary Tonewheel A-100** (organ registrations, Leslie, keyclick, pedals)
 - **Choir Loft** (SATB pads, oohs and aahs, ad-libs by key)
 - **Hymn Roots** (public-domain hymn phrases on piano and organ)
@@ -638,7 +638,7 @@ Sanctum is private. When it opens it checks for a valid **access code** before a
 
 ## 18. Credits and licensing
 
-- **Every sound in Sanctum is synthesized.** The starter banks are generated inside the app, and the church shout banks are original synthesis made for Sanctum, and the v0.3.1 modern banks (Trap Sanctuary, Drill Pulpit, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern) are **synthesized by Tiberious Productions / Sanctum**. **No third-party samples are used**, so no attribution is needed.
+- **Every sound in Sanctum is synthesized.** The starter banks are generated inside the app, and the church shout banks are original synthesis made for Sanctum, and the v0.3.1 modern banks (Trap Sanctuary, Drill Sanctuary, Amapiano Praise, Neo-Soul Sunday, Stage FX Modern) are **synthesized by Tiberious Productions / Sanctum**. **No third-party samples are used**, so no attribution is needed.
 - **Menu → Credits** (or the **Credits & licenses** button in Sounds) lists every sound with its author and license, plus the software used: the Ableton Link SDK (bridge only; GPLv2+ or a commercial license from Ableton), ws (MIT), Vite (MIT) and TypeScript (Apache-2.0).
 
 ---

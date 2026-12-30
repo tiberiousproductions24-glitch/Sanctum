@@ -144,7 +144,8 @@ check('shout-14 endingCharts Ab', eng.endingSteps('shout-14', 'Ab').map((s) => s
 check('house presets', HOUSE_PRESETS.map((p) => [p.key, p.bpm]), [['Ab', 72], ['Bb', 76], ['Eb', 80], ['F', 84]]);
 const bankMapSrc = fs.readFileSync(path.join(root, 'src/audio/service-banks.ts'), 'utf8');
 check('default pad banks A-H', DEFAULT_PAD_BANKS.every((id) => bankMapSrc.includes(`'${id}'`)), true);
-check('bank H holds two soundbanks', /Drill Pulpit/.test(bankMapSrc) && /Stage FX Modern/.test(bankMapSrc), true);
+check('bank H holds two soundbanks', /Drill Sanctuary/.test(bankMapSrc) && /Stage FX Modern/.test(bankMapSrc), true);
+check('bank map has no Drill Pulpit label', /Drill Pulpit/.test(bankMapSrc), false);
 check('Bank E uses shipped kick/snare samples', /dr_kick_h/.test(bankMapSrc) && /dr_snare_h/.test(bankMapSrc), true);
 
 check('beat-theory maps load', theory.progressions.length >= 15, true);
